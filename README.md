@@ -4,6 +4,8 @@ Organize arquivos em pastas por assunto com o botão direito no Finder: **Açõe
 Você vê a proposta antes de qualquer arquivo sair do lugar, e pode desfazer depois.
 Grátis, de código aberto e sem enviar nada para a internet.
 
+**Página do projeto, com demonstração:** https://luiz-claudio-rj.github.io/finder-organizer/
+
 Da mesma família do [Converter para Mac](https://github.com/luiz-claudio-rj/finder-converter).
 
 ## O que ele faz
@@ -101,6 +103,6 @@ Rodam com o `osascript` do macOS, sem instalar nada. Os exemplos de boleto e not
 
 ## Como é feito
 
-JavaScript do sistema (JXA), sem compilação: `src/motor.js` (regras), `src/analisador.js` (lê os sinais de cada arquivo), `src/executor.js` (move, lixeira, histórico, desfazer), `src/janela.html` (a janela) e `src/organizar.js` (liga tudo). O desenho está em [`docs/superpowers/specs`](docs/superpowers/specs).
+JavaScript do sistema (JXA), sem compilação: `src/motor.js` (regras), `src/analisador.js` (lê os sinais de cada arquivo), `src/executor.js` (move, lixeira, histórico, desfazer), `src/janela.html` (a janela) e `src/organizar.js` (liga tudo). O desenho está em [`docs/superpowers/specs`](docs/superpowers/specs). A página do projeto fica em `docs/` e é atualizada por `python3 tools/gerar-pagina.py`, que copia a janela do app para a demonstração.
 
 Licença MIT.
