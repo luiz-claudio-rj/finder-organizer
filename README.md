@@ -46,6 +46,16 @@ O desfazer devolve o que ainda está onde o Organizador deixou. Se o lugar origi
 
 Requisitos: macOS 13 ou mais novo. Não depende de nenhum outro programa.
 
+### Pelo Homebrew (recomendado)
+
+```bash
+brew install luiz-claudio-rj/tap/finder-organizer
+```
+
+Um comando só: o Homebrew monta o app no seu Mac, põe em Aplicativos, instala a Ação Rápida e liga ela no Finder, que reinicia sozinho. Para atualizar, `brew upgrade`. Para remover, `brew uninstall finder-organizer`.
+
+### Pelo código
+
 ```bash
 git clone https://github.com/luiz-claudio-rj/finder-organizer.git
 cd finder-organizer && zsh install.sh
@@ -58,6 +68,8 @@ Se "Organizar…" não aparecer: botão direito em qualquer arquivo → Ações 
 Na primeira vez, o macOS pergunta se o Organizador pode acessar a pasta dos arquivos (Downloads, Documentos, Mesa).
 
 ## Desinstalar
+
+Pelo Homebrew: `brew uninstall finder-organizer`. Pelo código:
 
 ```bash
 zsh uninstall.sh
