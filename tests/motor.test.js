@@ -1,0 +1,108 @@
+// Exemplos sintéticos: nenhum documento real. O boleto abaixo é o exemplo público de documentação do BB.
+const REGRAS = JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(
+  ObjC.unwrap($.NSProcessInfo.processInfo.environment.objectForKey('RAIZ')) + '/src/regras.json', 4, null)));
+const BOLETO = '00190.50095 40144.816069 06809.350314 3 37370000000100';
+
+function f(extra) {
+  return Object.assign({ caminho: '/t/' + (extra.nome || 'a.bin'), nome: 'a.bin', ext: 'bin', tamanho: 10, criado: 0, uti: [],
+                         origem: [], capturaDeTela: false, padroes: {}, duplicado: false, instaladorUsado: null,
+                         pasta: false, baixando: false }, extra);
+}
+// conta os dígitos verificadores por um caminho diferente do motor, para o teste não se validar sozinho
+function mod11(num, fim) {
+  let s = 0; const d = num.split('').reverse();
+  d.forEach((c, i) => { s += (+c) * (2 + (i % 8)); });
+  return fim(s % 11);
+}
+function chaveValida(uf, mes) {
+  const base = uf + '26' + mes + '12345678000195' + '55' + '001' + '000012345' + '1' + '12345678';
+  return base + mod11(base, r => (r < 2 ? 0 : 11 - r));
+}
+function arrecadacao(seg, mod) {              // 4 blocos de 11 dígitos, cada um com o seu DV
+  const blocos = ['8' + '4' + seg + '00000001', '23456789012', '34567890123', '45678901234'];
+  const m10 = n => { let s = 0; n.split('').reverse().forEach((c, i) => { let p = +c * (i % 2 ? 1 : 2); s += p > 9 ? p - 9 : p; }); return (10 - s % 10) % 10; };
+  return blocos.map(b => b + '-' + (mod === 10 ? m10(b) : mod11(b, r => (r < 2 ? 0 : (r === 10 ? 1 : 11 - r))))).join(' ');
+}
+const grupoDe = fato => {
+  const p = propor([fato], REGRAS);
+  return p.grupos[0] ? p.grupos[0].destino : (p.atencao[0] ? '@lixeira' : 'ignorado');
+};
+
+teste('boleto: linha com pontos e espaços', () => verdade(linhaDigitavel('Pague: ' + BOLETO + ' até o vencimento')));
+teste('boleto: 47 dígitos contíguos', () => verdade(linhaDigitavel(BOLETO.replace(/\D/g, ''))));
+teste('boleto: um dígito verificador trocado não casa', () => verdade(!linhaDigitavel(BOLETO.replace('50095', '50096'))));
+teste('boleto: CNPJ e telefones colados não viram boleto', () =>
+  verdade(!linhaDigitavel('CNPJ 12.345.678/0001-95 Tel 21 99999-8888 21 98888-7777 CEP 24400-000 Pedido 12345678901234567890123456789012345678901234567')));
+teste('boleto: zeros não casam', () => verdade(!linhaDigitavel('0'.repeat(47))));
+teste('conta de concessionária: 48 dígitos, módulo 10', () => verdade(linhaDigitavel(arrecadacao('6', 10))));
+teste('conta de concessionária: 48 dígitos, módulo 11', () => verdade(linhaDigitavel(arrecadacao('8', 11))));
+teste('conta de concessionária: DV errado não casa', () => {
+  const l = arrecadacao('6', 10); const ult = +l.slice(-1);
+  verdade(!linhaDigitavel(l.slice(0, -1) + ((ult + 1) % 10)));
+});
+teste('NF-e: chave válida', () => verdade(chaveNFe('Chave de acesso ' + chaveValida('33', '11'))));
+teste('NF-e: chave em grupos de 4', () => verdade(chaveNFe(chaveValida('35', '03').replace(/(\d{4})/g, '$1 ').trim())));
+teste('NF-e: UF 99 não casa', () => verdade(!chaveNFe(chaveValida('99', '11'))));
+teste('NF-e: mês 13 não casa', () => verdade(!chaveNFe(chaveValida('33', '13'))));
+teste('NF-e: dígito verificador errado não casa', () => {
+  const c = chaveValida('33', '11'); verdade(!chaveNFe(c.slice(0, 43) + ((+c[43] + 1) % 10)));
+});
+
+teste('semAcento junta caixa, acento e forma decomposta', () => igual(semAcento('Cômprovante'.normalize('NFD')), 'comprovante'));
+teste('nome ignora acento e caixa', () => verdade(casa({ nome: { contem: 'comprovante' } }, f({ nome: 'COMPROVANTE-Pix.pdf' }))));
+teste('origem casa subdomínio e não casa sufixo parecido', () => {
+  verdade(casa({ origem: ['nubank.com.br'] }, f({ origem: ['app.nubank.com.br'] })));
+  verdade(!casa({ origem: ['nubank.com.br'] }, f({ origem: ['meunubank.com.br'] })));
+});
+teste('condição desconhecida ou vazia nunca casa', () => {
+  verdade(!casa({ inventada: true }, f({}))); verdade(!casa({}, f({})));
+});
+teste('todas e qualquer aninhadas', () =>
+  verdade(casa({ todas: [{ extensao: ['PDF'] }, { qualquer: [{ nome: { comeca_com: 'x' } }, { tamanho: { maior_que: 5 } }] }] }, f({ ext: 'pdf' }))));
+teste('data: mais antigo que N dias', () =>
+  verdade(casa({ data: { mais_antigo_que_dias: 30 } }, f({ criado: 0, agora: 40 * 86400000 }))));
+
+teste('ordem: PDF de boleto vai para Boletos, não Documentos', () =>
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })), 'Financeiro/Boletos'));
+teste('ordem: boleto vence nota fiscal e comprovante', () =>
+  igual(grupoDe(f({ nome: 'comprovante.pdf', ext: 'pdf', padroes: { linha_digitavel: true, chave_nfe: true } })), 'Financeiro/Boletos'));
+teste('nota fiscal em XML', () => igual(grupoDe(f({ nome: 'n.xml', ext: 'xml', padroes: { chave_nfe: true } })), 'Notas fiscais'));
+teste('comprovante pelo nome', () => igual(grupoDe(f({ nome: 'Comprovante Pix.png', ext: 'png' })), 'Financeiro/Comprovantes'));
+teste('comprovante pela origem, com o domínio no motivo', () => {
+  const p = propor([f({ nome: 'x.pdf', ext: 'pdf', origem: ['app.nubank.com.br'] })], REGRAS);
+  igual(p.grupos[0].destino, 'Financeiro/Comprovantes'); igual(p.grupos[0].motivo, 'Baixado de app.nubank.com.br');
+});
+teste('planilha baixada do banco não vira comprovante', () =>
+  igual(grupoDe(f({ nome: 'extrato.csv', ext: 'csv', origem: ['itau.com.br'] })), 'Planilhas'));
+teste('WhatsApp pelo nome', () => igual(grupoDe(f({ nome: 'WhatsApp Image 2026-11-01.jpeg', ext: 'jpeg' })), 'WhatsApp'));
+teste('print pelo metadado', () => igual(grupoDe(f({ nome: 'Captura.png', ext: 'png', capturaDeTela: true })), 'Prints'));
+teste('tipo: imagem, vídeo, planilha, compactado, instalador', () => {
+  igual(grupoDe(f({ nome: 'a.heic', ext: 'heic' })), 'Imagens'); igual(grupoDe(f({ nome: 'a.MOV', ext: 'MOV' })), 'Vídeos');
+  igual(grupoDe(f({ nome: 'a.xlsx', ext: 'xlsx' })), 'Planilhas'); igual(grupoDe(f({ nome: 'a.zip', ext: 'zip' })), 'Compactados');
+  igual(grupoDe(f({ nome: 'a.dmg', ext: 'dmg' })), 'Instaladores');
+});
+teste('tipo pelo UTType quando a extensão é desconhecida', () => igual(grupoDe(f({ nome: 'a.jxl', ext: 'jxl', uti: ['public.image'] })), 'Imagens'));
+teste('resto vai para Outros', () => igual(grupoDe(f({ nome: 'a.sql', ext: 'sql' })), 'Outros'));
+teste('sem extensão vai para Outros', () => igual(grupoDe(f({ nome: 'Makefile', ext: '' })), 'Outros'));
+
+teste('duplicado vai para Atenção com o grupo alternativo, fora dos cartões', () => {
+  const p = propor([f({ nome: 'a (1).pdf', ext: 'pdf', duplicado: true })], REGRAS);
+  igual(p.grupos.length, 0); igual(p.atencao.length, 1);
+  igual(p.atencao[0].tipo, 'duplicado'); igual(p.atencao[0].grupo.destino, 'Documentos');
+});
+teste('instalador usado mostra o nome do app', () => {
+  const p = propor([f({ nome: 'Figma.dmg', ext: 'dmg', instaladorUsado: 'Figma' })], REGRAS);
+  igual(p.atencao[0].motivo, 'Parece o instalador do Figma, que já está em Aplicativos');
+  igual(p.atencao[0].grupo.destino, 'Instaladores');
+});
+teste('pasta e arquivo baixando ficam de fora', () => {
+  const p = propor([f({ nome: 'Pasta', pasta: true }), f({ nome: 'x.crdownload', ext: 'crdownload', baixando: true })], REGRAS);
+  igual(p.grupos.length, 0); igual(p.ignorados.map(x => x.porque), ['pastas e apps não são movidos', 'ainda está sendo baixado']);
+});
+teste('mesmo destino junta os motivos sem repetir', () => {
+  const p = propor([f({ nome: 'Comprovante.pdf', ext: 'pdf' }), f({ nome: 'x.pdf', ext: 'pdf', origem: ['itau.com.br'] }),
+                    f({ nome: 'comprovante2.pdf', ext: 'pdf' })], REGRAS);
+  igual(p.grupos.length, 1); igual(p.grupos[0].itens, [0, 1, 2]);
+  igual(p.grupos[0].motivo, 'O nome contém "comprovante" · Baixado de itau.com.br');
+});
+relatorio();
