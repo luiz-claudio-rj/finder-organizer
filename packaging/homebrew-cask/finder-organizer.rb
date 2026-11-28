@@ -1,11 +1,10 @@
-# Rascunho do cask, no molde do finder-converter. Falta o sha256, que só existe depois de publicar a v1.0.0.
 cask "finder-organizer" do
   version "1.0.0"
-  sha256 :no_check # trocar pelo sha256 do .tar.gz da versão publicada
+  sha256 "72f306766b1a5aab90bca90af22f40b0657dd256d62d2214337e0b0e708d2a89"
 
   url "https://github.com/luiz-claudio-rj/finder-organizer/archive/refs/tags/v#{version}.tar.gz"
   name "Organizador"
-  desc "Sort selected files into folders by subject from the Finder's right-click menu"
+  desc "Organiza arquivos em pastas por assunto com o botão direito no Finder"
   homepage "https://github.com/luiz-claudio-rj/finder-organizer"
 
   livecheck do
