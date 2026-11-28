@@ -40,11 +40,22 @@ function tamanhoTexto(b) {
   while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
   return (i < 2 ? Math.max(1, Math.round(b)) : b.toFixed(1).replace('.', ',')) + ' ' + u[i];
 }
+// Tira os repetidos pelo arquivo em si (volume + número do arquivo), não pelo texto do caminho: o mesmo
+// arquivo pode chegar escrito de dois jeitos, e não pode aparecer como duplicado dele mesmo.
 function semRepetir(caminhos) {
   const vistos = {}, saida = [];
-  caminhos.forEach(c => { const k = String(c).normalize('NFC'); if (k && !vistos[k]) { vistos[k] = true; saida.push(String(c)); } });
+  caminhos.forEach(c => {
+    c = String(c);
+    if (!c) return;
+    let k = c.normalize('NFC');
+    const at = $.NSFileManager.defaultManager.attributesOfItemAtPathError(c, null);
+    if (!at.isNil()) k = ObjC.unwrap(at.objectForKey('NSFileSystemNumber')) + ':' + ObjC.unwrap(at.objectForKey('NSFileSystemFileNumber'));
+    if (!vistos[k]) { vistos[k] = true; saida.push(c); }
+  });
   return saida;
 }
+
+function semRepetirTexto(lista) { return lista.filter((x, i) => lista.indexOf(x) === i); }
 
 // ───────── proposta ─────────
 function montarProposta(fatos, regras) {
@@ -63,12 +74,15 @@ function montarProposta(fatos, regras) {
   });
   const destinoDe = {};
   p.grupos.forEach(g => g.itens.forEach(i => { destinoDe[i] = g.destino; }));
+  const variasPastas = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho))).length > 1;
   p.itens = fatos.map((f, i) => ({
     i, nome: f.some ? f.nome + ' (não encontrado)' : f.nome, caminho: f.caminho, tamanho: f.tamanho, pasta: til(pastaDe(f.caminho)),
+    // seleção com arquivos de mais de uma pasta: a página mostra de onde cada um vem
+    mostraPasta: variasPastas,
     destinoPadrao: destinoDe[i] || '',
     renomeia: !!destinoDe[i] && existe(pastaDestino(f.caminho, destinoDe[i], null) + '/' + nomeDe(f.caminho)),
   }));
-  const pais = semRepetir(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho)));
+  const pais = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho)));
   p.onde = pais.length === 1 ? til(pais[0]) : 'na pasta de cada arquivo';
   return p;
 }
@@ -196,7 +210,7 @@ function resumoDoHistorico() {
   const meses = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
   const dois = n => ('0' + n).slice(-2), hoje = new Date().toDateString();
   return lerHistorico().slice(0, 6).map(r => {
-    const d = new Date(r.data), pais = semRepetir(r.movimentos.map(m => pastaDe(m.de)));
+    const d = new Date(r.data), pais = semRepetirTexto(r.movimentos.map(m => pastaDe(m.de)));
     return { id: r.id, n: r.movimentos.length, desfeito: !!r.desfeito, onde: pais.length === 1 ? til(pais[0]) : '',
              quando: (d.toDateString() === hoje ? 'hoje' : d.getDate() + ' de ' + meses[d.getMonth()]) + ', ' + dois(d.getHours()) + ':' + dois(d.getMinutes()) };
   });
@@ -235,7 +249,9 @@ function organizar(planoDaPagina) {
   const plano = conferirPlano(planoDaPagina);
   const total = plano.lixeira.length + plano.grupos.reduce((s, g) => s + g.caminhos.length, 0);
   const reg = executar(plano, null);
-  gravarHistorico(reg);
+  E.ultimo = reg;                              // se o histórico não puder ser gravado, o desfazer desta janela ainda funciona
+  const gravou = gravarHistorico(reg);
+  if (!gravou) registrarLog('não deu para gravar o histórico em ' + arquivoHistorico());
   const porPasta = {}, ordem = [];
   reg.movimentos.forEach(m => {
     if (m.lixeira) return;
@@ -249,18 +265,23 @@ function organizar(planoDaPagina) {
   E.proposta = null; E.caminhos = []; E.fatos = [];
   const resultado = { t: 'resultado', id: reg.id, movidos, lixeira: reg.movimentos.length - movidos, bytesLixeira: reg.bytesLixeira,
     pastas: ordem.map(d => ({ destino: til(d), caminho: d, n: porPasta[d] })),
-    falhas: reg.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })), naoMovidos: reg.naoMovidos.map(nomeDe) };
+    falhas: reg.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })), naoMovidos: reg.naoMovidos.map(nomeDe),
+    renomeados: reg.movimentos.filter(m => !m.lixeira && nomeDe(m.de).normalize('NFC') !== nomeDe(m.para).normalize('NFC')).map(m => nomeDe(m.para).normalize('NFC')),
+    semHistorico: !gravou };
   enviar(resultado);
   if (E.auto) fimDoAutoteste(reg);
 }
 function desfazerPorId(id) {
-  const reg = lerHistorico().find(r => r.id === id && !r.desfeito);
+  let reg = lerHistorico().find(r => r.id === id && !r.desfeito);
+  if (!reg && E.ultimo && E.ultimo.id === id && !E.ultimo.desfeito) reg = E.ultimo;
   if (!reg) { enviar({ t: 'desfeito', voltaram: 0, naoEncontrados: [], renomeados: [], falhas: [] }); return null; }
   const r = desfazer(reg);
-  marcarDesfeito(id);
+  // o que falhou continua no registro, para dar para tentar de novo depois de resolver o motivo
+  if (r.restantes.length) { reg.movimentos = r.restantes; atualizarRegistro(id, r.restantes); }
+  else { reg.desfeito = true; marcarDesfeito(id); }
   registrarLog('desfez ' + id + ': ' + r.voltaram + ' voltaram, ' + r.naoEncontrados.length + ' não encontrados');
   enviar({ t: 'desfeito', voltaram: r.voltaram, naoEncontrados: r.naoEncontrados, renomeados: r.renomeados,
-           falhas: r.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })) });
+           falhas: r.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })), podeRepetir: r.restantes.length > 0, id });
   return r;
 }
 function tratar(msg) {
@@ -299,7 +320,8 @@ function abrirCom(caminhos) {
   if (caminhos.length) receberArquivos(caminhos);
 }
 function run(argv) {
-  const caminhos = (argv || []).map(String);
+  // dentro do app, aberto sem arquivos, argv não é uma lista
+  const caminhos = Array.isArray(argv) ? argv.map(String) : [];
   if (ambiente('SEM_JANELA')) {                // só imprime a proposta; não move nada
     return textoDaProposta(montarProposta(analisar(semRepetir(caminhos)), lerRegras()));
   }

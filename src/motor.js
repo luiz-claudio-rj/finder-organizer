@@ -150,9 +150,11 @@ function propor(fatos, regras) {
     return g;
   }
   fatos.forEach((fato, i) => {
-    if (fato.pasta) { ignorados.push({ i, porque: 'pastas e apps não são movidos' }); return; }
+    if (fato.pasta) { ignorados.push({ i, porque: 'pastas, apps e atalhos não são movidos' }); return; }
     if (fato.baixando) { ignorados.push({ i, porque: 'ainda está sendo baixado' }); return; }
-    const descarte = regras.find(r => r.destino === '@lixeira' && regraCasa(r, fato));
+    // quem ficou como a cópia a manter nunca é sugerido para a lixeira: uma sempre fica
+    const guarda = fato.copias && fato.copias.length;
+    const descarte = guarda ? null : regras.find(r => r.destino === '@lixeira' && regraCasa(r, fato));
     if (descarte) {
       // o grupo para onde vai se a pessoa não marcar o descarte; só entra no cartão nessa hora
       const alt = comuns.find(r => regraCasa(r, fato));

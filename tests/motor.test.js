@@ -64,8 +64,10 @@ teste('data: mais antigo que N dias', () =>
 
 teste('ordem: PDF de boleto vai para Boletos, não Documentos', () =>
   igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })), 'Financeiro/Boletos'));
-teste('ordem: boleto vence nota fiscal e comprovante', () =>
-  igual(grupoDe(f({ nome: 'comprovante.pdf', ext: 'pdf', padroes: { linha_digitavel: true, chave_nfe: true } })), 'Financeiro/Boletos'));
+teste('ordem: boleto vence nota fiscal', () =>
+  igual(grupoDe(f({ nome: 'conta.pdf', ext: 'pdf', padroes: { linha_digitavel: true, chave_nfe: true } })), 'Financeiro/Boletos'));
+teste('comprovante de pagamento que traz a linha do boleto é comprovante', () =>
+  igual(grupoDe(f({ nome: 'Comprovante de pagamento.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })), 'Financeiro/Comprovantes'));
 teste('nota fiscal em XML', () => igual(grupoDe(f({ nome: 'n.xml', ext: 'xml', padroes: { chave_nfe: true } })), 'Notas fiscais'));
 teste('comprovante pelo nome', () => igual(grupoDe(f({ nome: 'Comprovante Pix.png', ext: 'png' })), 'Financeiro/Comprovantes'));
 teste('comprovante pela origem, com o domínio no motivo', () => {
@@ -95,9 +97,14 @@ teste('instalador usado mostra o nome do app', () => {
   igual(p.atencao[0].motivo, 'Parece o instalador do Figma, que já está em Aplicativos');
   igual(p.atencao[0].grupo.destino, 'Instaladores');
 });
+teste('uma cópia sempre fica: o arquivo mantido de um conjunto de duplicados não é sugerido para a lixeira', () => {
+  const p = propor([f({ nome: 'Figma.dmg', ext: 'dmg', instaladorUsado: 'Figma', copias: ['/t/Figma (1).dmg'] }),
+                    f({ nome: 'Figma (1).dmg', ext: 'dmg', instaladorUsado: 'Figma', duplicado: true })], REGRAS);
+  igual(p.atencao.map(a => a.i), [1]); igual(p.grupos[0].destino, 'Instaladores'); igual(p.grupos[0].itens, [0]);
+});
 teste('pasta e arquivo baixando ficam de fora', () => {
   const p = propor([f({ nome: 'Pasta', pasta: true }), f({ nome: 'x.crdownload', ext: 'crdownload', baixando: true })], REGRAS);
-  igual(p.grupos.length, 0); igual(p.ignorados.map(x => x.porque), ['pastas e apps não são movidos', 'ainda está sendo baixado']);
+  igual(p.grupos.length, 0); igual(p.ignorados.map(x => x.porque), ['pastas, apps e atalhos não são movidos', 'ainda está sendo baixado']);
 });
 teste('mesmo destino junta os motivos sem repetir', () => {
   const p = propor([f({ nome: 'Comprovante.pdf', ext: 'pdf' }), f({ nome: 'x.pdf', ext: 'pdf', origem: ['itau.com.br'] }),

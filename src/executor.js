@@ -75,10 +75,10 @@ function executar(plano, aoProgredir) {
   (plano.grupos || []).forEach(g => (g.caminhos || []).forEach(c => fila.push({ de: c, destino: g.destino })));
   (plano.lixeira || []).forEach(c => fila.push({ de: c, lixeira: true }));
   const ocupados = {};
-  let parou = false, feito = 0;
+  // uma falha não interrompe os outros: cada arquivo que não pôde ser movido entra em falhas
+  let feito = 0;
   fila.forEach(item => {
     feito++;
-    if (parou) { reg.naoMovidos.push(item.de); return; }
     if (!existe(item.de)) { reg.falhas.push({ caminho: item.de, erro: 'o arquivo não está mais lá' }); return; }
     if (item.lixeira) {
       const at = _fm().attributesOfItemAtPathError(item.de, null);
@@ -87,7 +87,7 @@ function executar(plano, aoProgredir) {
       if (_fm().trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(item.de), saiu, e)) {
         reg.movimentos.push({ de: item.de, para: ObjC.unwrap(saiu.path), lixeira: true });
         reg.bytesLixeira += tam;
-      } else { reg.falhas.push({ caminho: item.de, erro: erroDe(e) }); parou = true; }
+      } else reg.falhas.push({ caminho: item.de, erro: erroDe(e) });
     } else {
       if (jaNoLugar(item.de, item.destino, plano.base)) return;
       const dir = pastaDestino(item.de, item.destino, plano.base);
@@ -98,15 +98,19 @@ function executar(plano, aoProgredir) {
       const novas = [];
       for (let p = dir; p.length > 1 && !existe(p); p = pastaDe(p)) novas.push(p);
       const falha = criarPasta(dir);
-      if (falha) { reg.falhas.push({ caminho: item.de, erro: falha }); parou = true; return; }
+      if (falha) { reg.falhas.push({ caminho: item.de, erro: falha }); return; }
       novas.forEach(p => { if (!reg.pastasCriadas.includes(p)) reg.pastasCriadas.push(p); });
       const nome = nomeLivre(dir, nomeDe(item.de), ocupados), para = dir + '/' + nome, e = $();
       if (_fm().moveItemAtPathToPathError(item.de, para, e)) {
         ocupados[para.normalize('NFC').toLowerCase()] = true;
         reg.movimentos.push({ de: item.de, para, lixeira: false });
-      } else { reg.falhas.push({ caminho: item.de, erro: erroDe(e) }); parou = true; }
+      } else reg.falhas.push({ caminho: item.de, erro: erroDe(e) });
     }
     if (aoProgredir) aoProgredir(feito, fila.length);
+  });
+  // pasta criada para um arquivo que acabou não entrando não fica para trás
+  reg.pastasCriadas.slice().sort((a, b) => b.length - a.length).forEach(p => {
+    if (existe(p) && vaziaDeVerdade(p)) { _fm().removeItemAtPathError(p, null); reg.pastasCriadas = reg.pastasCriadas.filter(x => x !== p); }
   });
   return reg;
 }
@@ -121,16 +125,16 @@ function vaziaDeVerdade(dir) {                // vazia, ou só com o .DS_Store q
 
 // Devolve cada arquivo que ainda está onde o Organizador deixou. Não procura o que saiu de lá.
 function desfazer(reg) {
-  const r = { voltaram: 0, naoEncontrados: [], renomeados: [], falhas: [] };
+  const r = { voltaram: 0, naoEncontrados: [], renomeados: [], falhas: [], restantes: [] };   // restantes: dá para tentar de novo
   reg.movimentos.slice().reverse().forEach(m => {
     if (!existe(m.para)) { r.naoEncontrados.push(nomeDe(m.de)); return; }
     const dir = pastaDe(m.de);
-    if (!existe(dir)) { const f = criarPasta(dir); if (f) { r.falhas.push({ caminho: m.de, erro: f }); return; } }
+    if (!existe(dir)) { const f = criarPasta(dir); if (f) { r.falhas.push({ caminho: m.de, erro: f }); r.restantes.unshift(m); return; } }
     const nome = nomeLivre(dir, nomeDe(m.de)), e = $();
     if (_fm().moveItemAtPathToPathError(m.para, dir + '/' + nome, e)) {
       r.voltaram++;
       if (nome !== nomeDe(m.de)) r.renomeados.push(nome);
-    } else r.falhas.push({ caminho: m.de, erro: erroDe(e) });
+    } else { r.falhas.push({ caminho: m.de, erro: erroDe(e) }); r.restantes.unshift(m); }
   });
   (reg.pastasCriadas || []).slice().sort((a, b) => b.length - a.length).forEach(p => {
     if (existe(p) && vaziaDeVerdade(p)) _fm().removeItemAtPathError(p, null);
@@ -143,15 +147,25 @@ function arquivoHistorico() { return pastaDeApoio() + '/historico.json'; }
 function lerHistorico() {
   const s = $.NSString.stringWithContentsOfFileEncodingError(arquivoHistorico(), 4, null);
   if (s.isNil()) return [];
-  try { const h = JSON.parse(ObjC.unwrap(s)); return Array.isArray(h) ? h : []; } catch (e) { return []; }
+  try {
+    const h = JSON.parse(ObjC.unwrap(s));
+    if (Array.isArray(h)) return h.filter(r => r && r.id && Array.isArray(r.movimentos));
+  } catch (e) {}
+  // arquivo estragado: guarda uma cópia ao lado em vez de deixar o próximo registro apagar tudo
+  _fm().moveItemAtPathToPathError(arquivoHistorico(), pastaDeApoio() + '/historico-ilegivel-' + Date.now() + '.json', null);
+  return [];
 }
 function salvarHistorico(lista) {
   criarPasta(pastaDeApoio());
   return $(JSON.stringify(lista.slice(0, 50), null, 1)).writeToFileAtomicallyEncodingError(arquivoHistorico(), true, 4, null);
 }
-function gravarHistorico(reg) {
-  if (!reg.movimentos.length) return;
-  salvarHistorico([reg].concat(lerHistorico().filter(r => r.id !== reg.id)));
+function gravarHistorico(reg) {                // devolve false se não deu para gravar
+  if (!reg.movimentos.length) return true;
+  return !!salvarHistorico([reg].concat(lerHistorico().filter(r => r.id !== reg.id)));
+}
+// Depois de um desfazer pela metade, o registro fica só com o que ainda dá para tentar de novo.
+function atualizarRegistro(id, movimentos) {
+  salvarHistorico(lerHistorico().map(r => (r.id === id ? Object.assign(r, { movimentos }) : r)));
 }
 function marcarDesfeito(id) {
   salvarHistorico(lerHistorico().map(r => (r.id === id ? Object.assign(r, { desfeito: true }) : r)));

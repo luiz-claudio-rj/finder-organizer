@@ -100,6 +100,35 @@ teste('pasta de destino que é atalho para outro lugar: o arquivo não sai do lu
   igual(lista(fora), []); igual(r.falhas.length, 2); igual(r.movimentos.length, 1);
   igual(le(a), 'A'); igual(le(c), 'C'); igual(le(p + '/Documentos/doc.txt'), 'B');
 });
+teste('desfazer que falha pode ser tentado de novo', () => {
+  const p = pasta(), a = grava(p + '/origem/x.txt', 'X'), b = grava(p + '/origem/y.txt', 'Y');
+  const r = executar({ base: p + '/saida', grupos: [{ destino: 'Documentos', caminhos: [a, b] }], lixeira: [] });
+  FM.removeItemAtPathError(p + '/origem', null); grava(p + '/origem', 'um arquivo no lugar da pasta');
+  const d1 = desfazer(r);
+  igual([d1.voltaram, d1.falhas.length, d1.restantes.length], [0, 2, 2]);
+  FM.removeItemAtPathError(p + '/origem', null);
+  const d2 = desfazer(Object.assign({}, r, { movimentos: d1.restantes }));
+  igual([d2.voltaram, d2.restantes.length], [2, 0]); igual([le(a), le(b)], ['X', 'Y']);
+});
+teste('pasta criada para um arquivo que não entrou não fica para trás', () => {
+  const p = pasta();
+  const r = executar({ base: p, grupos: [{ destino: 'Vazia/Dentro', caminhos: [p + '/nao-existe.txt'] }], lixeira: [] });
+  igual(r.falhas.length, 1); igual(lista(p), []); igual(r.pastasCriadas, []);
+});
+teste('uma falha não interrompe os outros arquivos', () => {
+  const p = pasta(), longo = 'n'.repeat(250) + '.txt', a = grava(p + '/' + longo, 'A'), b = grava(p + '/ok.txt', 'B');
+  grava(p + '/Documentos/' + longo, 'JA EXISTE');
+  const r = executar({ base: null, grupos: [{ destino: 'Documentos', caminhos: [a, b] }], lixeira: [] });
+  igual(r.falhas.length, 1); igual(le(p + '/Documentos/ok.txt'), 'B'); igual(le(a), 'A'); igual(le(p + '/Documentos/' + longo), 'JA EXISTE');
+});
+teste('histórico ilegível é guardado ao lado, não apagado', () => {
+  criarPasta(pastaDeApoio()); $('{ "isto não é": ').writeToFileAtomicallyEncodingError(arquivoHistorico(), true, 4, null);
+  igual(lerHistorico(), []);
+  verdade(lista(pastaDeApoio()).some(n => n.startsWith('historico-ilegivel-')), 'cópia guardada');
+  $(JSON.stringify([{ id: 'ok', movimentos: [] }, { id: 'sem-movimentos' }, null])).writeToFileAtomicallyEncodingError(arquivoHistorico(), true, 4, null);
+  igual(lerHistorico().map(r => r.id), ['ok']);
+  FM.removeItemAtPathError(arquivoHistorico(), null);
+});
 teste('nomeLivre conta a partir de 2 e respeita o lote', () => {
   const p = pasta(); grava(p + '/a.txt'); grava(p + '/a 2.txt');
   igual(nomeLivre(p, 'a.txt'), 'a 3.txt'); igual(nomeLivre(p, 'b'), 'b');

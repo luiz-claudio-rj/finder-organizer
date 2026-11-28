@@ -5,7 +5,7 @@
 RAIZ="${0:A:h:h}"
 tmp=$(mktemp -t organizador).js
 cat "$RAIZ"/src/{motor,analisador,executor,organizar}.js > $tmp
-ORG_RECURSOS="${ORG_RECURSOS:-$RAIZ/src}" osascript -l JavaScript $tmp "${@:A}" 2> >(grep -v CG_PDF_VERBOSE >&2)
+ORG_RECURSOS="${ORG_RECURSOS:-$RAIZ/src}" osascript -l JavaScript $tmp "${@:a}"   # :a deixa o caminho absoluto sem trocar um atalho pelo arquivo para onde ele aponta 2> >(grep -v CG_PDF_VERBOSE >&2)
 cod=$?
 rm -f $tmp
 exit $cod

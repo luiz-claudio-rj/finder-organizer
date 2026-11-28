@@ -74,6 +74,9 @@ teste('duplicados com aspas e emoji no nome', () => {
   const a = grava('nota "final" 🎉.txt', 'mesmo'), b = grava('nota "final" 🎉 2.txt', 'mesmo');
   igual(marcarDuplicados([a, b].map(fatoDe)).map(f => f.duplicado), [false, true]);
 });
+teste('ano ou número no nome não faz o arquivo parecer cópia', () => {
+  igual(['Relatório 2024.pdf', 'iPhone 15.pdf', 'Fatura-12.pdf', 'nota (1).pdf', 'nota 2.pdf', 'nota cópia.pdf'].map(pareceCopia), [false, false, false, true, true, true]);
+});
 teste('arquivos vazios não são duplicados', () => {
   igual(marcarDuplicados([grava('v1.txt', ''), grava('v2.txt', '')].map(fatoDe)).map(f => f.duplicado), [false, false]);
 });
@@ -82,6 +85,12 @@ teste('instalador usado: casa pelo nome limpo', () => {
     .map(n => fatoDe(grava(n, n)));
   marcarInstaladores(fs, ['Figma', 'Google Chrome', 'Docker', 'zoom.us', 'Go2Shell']);
   igual(fs.map(f => f.instaladorUsado), ['Figma', 'Google Chrome', 'Docker', 'zoom.us', null, null, null]);
+});
+teste('instalador usado: nome parecido não basta', () => {
+  const fs = ['Codex.dmg', 'CodeRunner.dmg', 'ZoomIt.dmg', 'Pagesync.dmg', 'Numbers2Words.pkg', 'Final.pkg', 'Microsoft.pkg', 'Notion Calendar.dmg']
+    .map(n => fatoDe(grava(n, n)));
+  marcarInstaladores(fs, ['Code', 'zoom', 'Pages', 'Numbers', 'Final Cut Pro', 'Microsoft Word', 'Notion']);
+  igual(fs.map(f => f.instaladorUsado), [null, null, null, null, null, null, null, null]);
 });
 teste('listarPasta: primeiro nível, sem ocultos', () => {
   const l = listarPasta(TMP).map(c => c.split('/').pop());

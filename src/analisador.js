@@ -121,7 +121,7 @@ function fatoDe(caminho) {
   return fato;
 }
 
-const RE_COPIA = /( \(\d+\)| \d+| c[oó]pia( \d+)?| copy( \d+)?|-\d+)$/i;
+const RE_COPIA = /( \(\d+\)| [2-9]| c[oó]pia( \d+)?| copy( \d+)?)$/i;   // "nota (1)", "nota 2", "nota cópia"; não "Relatório 2024"
 function pareceCopia(nome) {
   const ponto = nome.lastIndexOf('.');
   return RE_COPIA.test(ponto > 0 ? nome.slice(0, ponto) : nome);
@@ -130,6 +130,7 @@ function pareceCopia(nome) {
 // Marca como duplicado todo arquivo de conteúdo igual ao de outro da seleção, menos um, que fica.
 function marcarDuplicados(fatos) {
   const porTamanho = {};
+  fatos.forEach(f => { f.duplicado = false; delete f.duplicadoDe; delete f.copias; });
   fatos.forEach(f => {
     if (f.pasta || f.baixando || f.nuvem || f.pacote || !(f.tamanho > 0)) return;
     (porTamanho[f.tamanho] = porTamanho[f.tamanho] || []).push(f);
@@ -161,6 +162,8 @@ function marcarDuplicados(fatos) {
 const RUIDO = ['arm64', 'aarch64', 'x64', 'x86', 'x8664', 'amd64', 'universal', 'intel', 'apple', 'silicon', 'mac', 'macos',
                'osx', 'darwin', 'installer', 'install', 'setup', 'latest', 'stable', 'release', 'full', 'app', 'dmg', 'pkg'];
 function chaveDeApp(nome) {
+  // "zoomusInstallerFull" → "zoomus Installer Full", para o ruído sair como palavra
+  nome = String(nome).replace(/([a-z])([A-Z])/g, '$1 $2');
   return semAcento(nome).split(/[^a-z0-9]+/).filter(p => p && !/^v?\d+[a-z]?$/.test(p) && !RUIDO.includes(p)).join('');
 }
 function appsInstalados() {
@@ -179,9 +182,8 @@ function marcarInstaladores(fatos, apps) {
     if (f.pasta || f.baixando || !['dmg', 'pkg', 'mpkg'].includes(f.ext)) return;
     const k = chaveDeApp(f.nome.slice(0, f.nome.lastIndexOf('.')));
     if (k.length < 3) return;
-    const achou = chaves.find(a => a.chave === k)
-      || chaves.filter(a => a.chave.length >= 4 && (k.startsWith(a.chave) || (k.length >= 4 && a.chave.startsWith(k))))
-               .sort((a, b) => b.chave.length - a.chave.length)[0];
+    // só nome igual: por prefixo, "Codex.dmg" virava instalador do "Code" e "Notion Calendar" do "Notion"
+    const achou = chaves.find(a => a.chave === k);
     if (achou) f.instaladorUsado = achou.nome;
   });
   return fatos;
