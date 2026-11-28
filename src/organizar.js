@@ -168,8 +168,9 @@ function mostrarJanela() {
 // ───────── análise em lotes, para a janela não travar ─────────
 function pararRelogio() { if (relogio) { relogio.invalidate; relogio = null; } }
 function receberArquivos(caminhos) {
-  // com uma proposta aberta, os novos arquivos se somam a ela
-  const base = E.proposta ? E.caminhos : [];
+  // com uma análise em andamento ou uma proposta aberta, os novos arquivos se somam (o Finder pode
+  // entregar a seleção em mais de uma leva); depois de organizar, E.caminhos volta a ficar vazio
+  const base = E.caminhos;
   iniciarAnalise(semRepetir(base.concat(caminhos)));
 }
 function iniciarAnalise(caminhos) {
@@ -245,7 +246,7 @@ function organizar(planoDaPagina) {
   const movidos = reg.movimentos.filter(m => !m.lixeira).length;
   registrarLog('organizou ' + movidos + ' de ' + total + ', ' + (reg.movimentos.length - movidos) + ' na lixeira, ' + reg.falhas.length + ' falhas (id ' + reg.id + ')');
   reg.falhas.forEach(f => registrarLog('  falha: ' + f.caminho + ' — ' + f.erro));
-  E.proposta = null;
+  E.proposta = null; E.caminhos = []; E.fatos = [];
   const resultado = { t: 'resultado', id: reg.id, movidos, lixeira: reg.movimentos.length - movidos, bytesLixeira: reg.bytesLixeira,
     pastas: ordem.map(d => ({ destino: til(d), caminho: d, n: porPasta[d] })),
     falhas: reg.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })), naoMovidos: reg.naoMovidos.map(nomeDe) };
@@ -293,6 +294,7 @@ function fimDoAutoteste(reg) {
 
 // ───────── entradas ─────────
 function abrirCom(caminhos) {
+  E.auto = ambiente('ORG_AUTOTESTE');
   mostrarJanela();
   if (caminhos.length) receberArquivos(caminhos);
 }
@@ -301,7 +303,6 @@ function run(argv) {
   if (ambiente('SEM_JANELA')) {                // só imprime a proposta; não move nada
     return textoDaProposta(montarProposta(analisar(semRepetir(caminhos)), lerRegras()));
   }
-  E.auto = ambiente('ORG_AUTOTESTE');
   abrirCom(caminhos);
   if (!noApp()) $.NSApplication.sharedApplication.run;     // no app, o laço de eventos já existe
 }

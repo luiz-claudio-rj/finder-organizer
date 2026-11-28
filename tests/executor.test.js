@@ -92,6 +92,14 @@ teste('nome de pasta digitado pela pessoa não escapa do lugar', () => {
   executar({ base: null, grupos: [{ destino: '../../fora', caminhos: [a] }], lixeira: [] });
   igual(lista(p + '/dentro'), ['fora']);
 });
+teste('pasta de destino que é atalho para outro lugar: o arquivo não sai do lugar', () => {
+  const p = pasta(), fora = pasta(), a = grava(p + '/foto.png', 'A'), b = grava(p + '/doc.txt', 'B'), c = grava(p + '/x.zip', 'C');
+  FM.createSymbolicLinkAtPathWithDestinationPathError(p + '/Imagens', fora, null);
+  grava(p + '/Compactados', 'sou um arquivo, não uma pasta');
+  const r = executar({ base: null, grupos: [{ destino: 'Imagens', caminhos: [a] }, { destino: 'Documentos', caminhos: [b] }, { destino: 'Compactados', caminhos: [c] }], lixeira: [] });
+  igual(lista(fora), []); igual(r.falhas.length, 2); igual(r.movimentos.length, 1);
+  igual(le(a), 'A'); igual(le(c), 'C'); igual(le(p + '/Documentos/doc.txt'), 'B');
+});
 teste('nomeLivre conta a partir de 2 e respeita o lote', () => {
   const p = pasta(); grava(p + '/a.txt'); grava(p + '/a 2.txt');
   igual(nomeLivre(p, 'a.txt'), 'a 3.txt'); igual(nomeLivre(p, 'b'), 'b');

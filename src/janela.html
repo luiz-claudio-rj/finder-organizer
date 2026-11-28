@@ -312,7 +312,10 @@ function linha(i, gi) {
   const nome = el('span', 'nome', it.nome); nome.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
   nome.onpointerdown = e => iniciarArrasto(e, i, gi);
   li.appendChild(cx); li.appendChild(nome);
-  if (it.renomeia && S.grupos[gi].destino === it.destinoPadrao && !S.base) li.appendChild(el('span', 'tag', 'ganha outro nome'));
+  if (it.renomeia && S.grupos[gi].destino === it.destinoPadrao && !S.base) {
+    const tag = el('span', 'tag', 'nome 2'); tag.title = 'Já existe um arquivo com esse nome na pasta de destino. Este entra com um número no fim do nome.';
+    li.appendChild(tag);
+  }
   li.appendChild(el('span', 'tam', tamanho(it.tamanho)));
   const sel = el('select'); sel.setAttribute('aria-label', 'Mover ' + it.nome + ' para outro grupo'); sel.title = 'Mover para…';
   sel.appendChild(new Option('⋯', ''));

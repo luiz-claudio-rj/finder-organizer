@@ -1,0 +1,94 @@
+# Organizador para Mac
+
+Organize arquivos em pastas por assunto com o botão direito no Finder: **Ações Rápidas → Organizar…**
+Você vê a proposta antes de qualquer arquivo sair do lugar, e pode desfazer depois.
+Grátis, de código aberto e sem enviar nada para a internet.
+
+Da mesma família do [Converter para Mac](https://github.com/luiz-claudio-rj/finder-converter).
+
+## O que ele faz
+
+Você seleciona os arquivos (ou manda organizar a pasta Downloads) e o Organizador propõe os grupos, dizendo o motivo de cada um:
+
+| Grupo | Como reconhece |
+|---|---|
+| Financeiro/Boletos | PDF com linha digitável de boleto ou de conta de consumo, com os dígitos verificadores conferidos |
+| Notas fiscais | PDF ou XML com chave de acesso de NF-e válida |
+| Financeiro/Comprovantes | Nome com "comprovante", ou PDF e imagem baixados do site de um banco |
+| WhatsApp | Nome "WhatsApp Image…", "WhatsApp Video…", ou baixado do WhatsApp Web |
+| Prints | Capturas de tela do macOS |
+| Imagens, Vídeos, Áudios, Planilhas, Documentos, Compactados, Instaladores | Tipo de arquivo |
+| Outros | O que não se encaixou em nada |
+
+Além disso, numa área separada e **desmarcada**, ele sugere para a Lixeira:
+
+- **duplicados**: arquivos de conteúdo idêntico dentro da seleção (uma cópia sempre fica);
+- **instaladores já usados**: `.dmg` e `.pkg` de apps que já estão em Aplicativos.
+
+Na proposta você pode trocar um arquivo de grupo (arrastando ou pelo menu), renomear a pasta de um grupo, desmarcar arquivos e escolher onde as pastas são criadas. O padrão é criar dentro da pasta onde os arquivos já estão.
+
+## O que ele não faz
+
+- Não move nada sem você confirmar a proposta.
+- Não sobrescreve: se já existe um arquivo com o mesmo nome no destino, o novo entra como "nome 2".
+- Não apaga: o que você marcar para descartar vai para a Lixeira do Mac.
+- Não abre nem move pastas e apps selecionados.
+- Não acessa a internet. A leitura dos PDFs acontece no seu Mac.
+- Não lê PDF escaneado (sem texto); esses são agrupados pelo tipo.
+
+## Desfazer
+
+Logo depois de organizar, o botão **Desfazer** (ou ⌘Z) devolve tudo. Mais tarde, abra o app Organizador: as últimas organizações ficam em **Organizações recentes**.
+
+O desfazer devolve o que ainda está onde o Organizador deixou. Se o lugar original foi ocupado por outro arquivo, o arquivo volta como "nome 2". O que você moveu ou renomeou depois é listado como não encontrado.
+
+## Instalar
+
+Requisitos: macOS 13 ou mais novo. Não depende de nenhum outro programa.
+
+```bash
+git clone https://github.com/luiz-claudio-rj/finder-organizer.git
+cd finder-organizer && zsh install.sh
+```
+
+O instalador monta o app no seu Mac (por isso ele abre sem o aviso de "app não verificado"), põe em Aplicativos, instala a Ação Rápida em `~/Library/Services/Organizar.workflow`, liga ela no menu do Finder e reinicia o Finder.
+
+Se "Organizar…" não aparecer: botão direito em qualquer arquivo → Ações Rápidas → Personalizar… e ligue **Organizar…**.
+
+Na primeira vez, o macOS pergunta se o Organizador pode acessar a pasta dos arquivos (Downloads, Documentos, Mesa).
+
+## Desinstalar
+
+```bash
+zsh uninstall.sh
+```
+
+## Regras
+
+As regras ficam em [`src/regras.json`](src/regras.json), avaliadas em ordem: a primeira que casar decide o grupo. Para usar as suas, copie o arquivo para `~/Library/Application Support/Organizador/regras.json` e edite.
+
+Condições: `extensao`, `uttype`, `nome` (`contem`, `comeca_com`, `regex`), `origem` (domínio de onde o arquivo foi baixado), `conteudo` (`linha_digitavel`, `chave_nfe`), `captura_de_tela`, `duplicado`, `instalador_usado`, `tamanho`, `data`, combinadas com `todas` e `qualquer`.
+
+## Problemas
+
+O que o Organizador fez fica registrado em `~/Library/Logs/Organizador.log` (quantidades e falhas).
+
+Para ver a proposta sem abrir a janela e **sem mover nada**:
+
+```bash
+SEM_JANELA=1 bin/organizador ~/Downloads/*
+```
+
+## Testes
+
+```bash
+zsh tests/rodar.sh
+```
+
+Rodam com o `osascript` do macOS, sem instalar nada. Os exemplos de boleto e nota fiscal são gerados nos próprios testes: não há documento real no repositório.
+
+## Como é feito
+
+JavaScript do sistema (JXA), sem compilação: `src/motor.js` (regras), `src/analisador.js` (lê os sinais de cada arquivo), `src/executor.js` (move, lixeira, histórico, desfazer), `src/janela.html` (a janela) e `src/organizar.js` (liga tudo). O desenho está em [`docs/superpowers/specs`](docs/superpowers/specs).
+
+Licença MIT.

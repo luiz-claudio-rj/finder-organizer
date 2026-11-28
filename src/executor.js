@@ -52,6 +52,21 @@ function pastaDestino(caminho, destino, base) {
   return (base ? base.replace(/\/+$/, '') : pastaDe(caminho)) + '/' + limparDestino(destino);
 }
 
+// Algum nível da pasta de destino já existe como atalho (link simbólico)? Então os arquivos iriam
+// parar em outro lugar, diferente do que a prévia mostrou. Nesse caso o arquivo não é movido.
+function destinoComAtalho(raiz, destino) {
+  let p = raiz.replace(/\/+$/, '');
+  for (const parte of limparDestino(destino).split('/')) {
+    p += '/' + parte;
+    const at = _fm().attributesOfItemAtPathError(p, null);          // não segue o atalho
+    if (at.isNil()) return false;
+    const tipo = ObjC.unwrap(at.objectForKey('NSFileType'));
+    if (tipo === 'NSFileTypeSymbolicLink') return true;
+    if (tipo !== 'NSFileTypeDirectory') return true;                 // existe um arquivo com o nome da pasta
+  }
+  return false;
+}
+
 // plano = { base: pasta|null, grupos: [{destino, caminhos}], lixeira: [caminhos] }
 function executar(plano, aoProgredir) {
   const reg = { id: String(Date.now()), data: new Date().toISOString(), movimentos: [], pastasCriadas: [],
@@ -76,6 +91,9 @@ function executar(plano, aoProgredir) {
     } else {
       if (jaNoLugar(item.de, item.destino, plano.base)) return;
       const dir = pastaDestino(item.de, item.destino, plano.base);
+      if (destinoComAtalho(plano.base || pastaDe(item.de), item.destino)) {
+        reg.falhas.push({ caminho: item.de, erro: 'a pasta de destino já existe como atalho ou como arquivo' }); return;
+      }
       // guarda cada nível que ainda não existe, para o desfazer poder remover se ficar vazio
       const novas = [];
       for (let p = dir; p.length > 1 && !existe(p); p = pastaDe(p)) novas.push(p);
