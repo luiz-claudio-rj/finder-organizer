@@ -81,7 +81,11 @@ function montarProposta(fatos, regras) {
   // quem já está dentro de uma pasta com o nome do destino fica onde está
   p.grupos.forEach(g => {
     g.itens = g.itens.filter(i => {
-      if (!jaNoLugar(fatos[i].caminho, g.destino, null) && !jaNoLugar(fatos[i].caminho, comMes(g, fatos[i]), null)) return true;
+      const c = fatos[i].caminho;
+      // numa pasta "uma por mês", quem está solto na pasta principal ainda vai para a subpasta do mês;
+      // quem já está dentro de uma subpasta de mês fica onde está
+      const emMes = g.subpasta === 'mes' && /^\d{4}-\d{2}$/.test(nomeDe(pastaDe(c))) && jaNoLugar(c, g.destino + '/' + nomeDe(pastaDe(c)), null);
+      if (!emMes && !jaNoLugar(c, comMes(g, fatos[i]), null)) return true;
       p.ignorados.push({ i, porque: 'já está no lugar' }); return false;
     });
   });

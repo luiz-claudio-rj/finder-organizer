@@ -73,6 +73,18 @@ teste('lixeira: vai para a lixeira do sistema e volta', () => {
   verdade(!existe(a), 'saiu da pasta'); verdade(r.movimentos[0].para.includes('/.Trash'), 'está na lixeira: ' + r.movimentos[0].para);
   igual(desfazer(r).voltaram, 1); igual(le(a), 'instalador');
 });
+teste('não repete o que a pasta atual já tem do destino', () => {
+  const p = pasta(), a = grava(p + '/Financeiro/Boletos/conta.pdf', 'A'), b = grava(p + '/Financeiro/fatura.pdf', 'B'), c = grava(p + '/Documentos/x.pdf', 'C');
+  igual(pastaDestino(a, 'Financeiro/Boletos/2026-11', null), p + '/Financeiro/Boletos/2026-11');
+  igual(pastaDestino(b, 'Financeiro/Boletos', null), p + '/Financeiro/Boletos');
+  igual(pastaDestino(c, 'Contratos', null), p + '/Documentos/Contratos');
+  igual(pastaDestino(a, 'Financeiro/Boletos/2026-11', p + '/saida'), p + '/saida/Financeiro/Boletos/2026-11');
+  verdade(jaNoLugar(grava(p + '/financeiro/BOLETOS/2026-11/z.pdf'), 'Financeiro/Boletos/2026-11', null));
+  const r = executar({ base: null, grupos: [{ destino: 'Financeiro/Boletos/2026-11', caminhos: [a] }, { destino: 'Financeiro/Boletos', caminhos: [b] }], lixeira: [] });
+  igual(r.falhas, []); igual(le(p + '/Financeiro/Boletos/2026-11/conta.pdf'), 'A'); igual(le(p + '/Financeiro/Boletos/fatura.pdf'), 'B');
+  igual(lista(p + '/Financeiro'), ['Boletos']);
+  desfazer(r); igual([le(a), le(b)], ['A', 'B']); igual(lista(p + '/Financeiro/Boletos'), ['2026-11', 'conta.pdf']);
+});
 teste('arquivo que já está na pasta de destino não é movido', () => {
   const p = pasta(), a = grava(p + '/Prints/tela.png');
   verdade(jaNoLugar(a, 'Prints', null)); verdade(!jaNoLugar(a, 'Imagens', null)); verdade(jaNoLugar(a, 'prints', p));

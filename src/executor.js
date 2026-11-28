@@ -42,21 +42,31 @@ function limparDestino(d) {
 }
 
 const igualSemCaixa = (a, b) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
-// O arquivo já está na pasta de destino? Sem pasta base, vale estar dentro de uma pasta com esse nome.
-function jaNoLugar(caminho, destino, base) {
-  const pai = pastaDe(caminho), d = limparDestino(destino);
-  if (base) return igualSemCaixa(pai, base.replace(/\/+$/, '') + '/' + d);
-  return igualSemCaixa(pai, d) || pai.normalize('NFC').toLowerCase().endsWith('/' + d.normalize('NFC').toLowerCase());
+// Quanto do destino ainda falta criar a partir da pasta onde o arquivo está. Sem pasta base, o que a
+// pasta atual já tem do começo do destino não é repetido: um arquivo em ".../Financeiro/Boletos" com
+// destino "Financeiro/Boletos/2026-11" vai para ".../Financeiro/Boletos/2026-11", e não para uma pasta
+// "Financeiro" nova lá dentro. Devolve '' quando o arquivo já está no lugar.
+function restoDoDestino(caminho, destino, base) {
+  const partes = limparDestino(destino).split('/');
+  if (base) return igualSemCaixa(pastaDe(caminho), base.replace(/\/+$/, '') + '/' + partes.join('/')) ? '' : partes.join('/');
+  const pai = pastaDe(caminho).split('/');
+  for (let k = Math.min(partes.length, pai.length); k >= 1; k--) {
+    if (partes.slice(0, k).every((p, i) => igualSemCaixa(p, pai[pai.length - k + i]))) return partes.slice(k).join('/');
+  }
+  return partes.join('/');
 }
+function raizDoDestino(caminho, base) { return base ? base.replace(/\/+$/, '') : pastaDe(caminho); }
+function jaNoLugar(caminho, destino, base) { return restoDoDestino(caminho, destino, base) === ''; }
 function pastaDestino(caminho, destino, base) {
-  return (base ? base.replace(/\/+$/, '') : pastaDe(caminho)) + '/' + limparDestino(destino);
+  const resto = restoDoDestino(caminho, destino, base);
+  return raizDoDestino(caminho, base) + (resto ? '/' + resto : '');
 }
 
 // Algum nível da pasta de destino já existe como atalho (link simbólico)? Então os arquivos iriam
 // parar em outro lugar, diferente do que a prévia mostrou. Nesse caso o arquivo não é movido.
-function destinoComAtalho(raiz, destino) {
+function destinoComAtalho(raiz, resto) {
   let p = raiz.replace(/\/+$/, '');
-  for (const parte of limparDestino(destino).split('/')) {
+  for (const parte of resto.split('/').filter(x => x)) {
     p += '/' + parte;
     const at = _fm().attributesOfItemAtPathError(p, null);          // não segue o atalho
     if (at.isNil()) return false;
@@ -91,7 +101,7 @@ function executar(plano, aoProgredir) {
     } else {
       if (jaNoLugar(item.de, item.destino, plano.base)) return;
       const dir = pastaDestino(item.de, item.destino, plano.base);
-      if (destinoComAtalho(plano.base || pastaDe(item.de), item.destino)) {
+      if (destinoComAtalho(raizDoDestino(item.de, plano.base), restoDoDestino(item.de, item.destino, plano.base))) {
         reg.falhas.push({ caminho: item.de, erro: 'a pasta de destino já existe como atalho ou como arquivo' }); return;
       }
       // guarda cada nível que ainda não existe, para o desfazer poder remover se ficar vazio
