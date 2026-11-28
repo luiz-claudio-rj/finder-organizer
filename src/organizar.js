@@ -69,12 +69,19 @@ function abrirPastaUnica(caminhos) {
 function semRepetirTexto(lista) { return lista.filter((x, i) => lista.indexOf(x) === i); }
 
 // ───────── proposta ─────────
+// "2026-11": o mês do vencimento, quando o arquivo é um boleto com data, ou o mês do próprio arquivo
+function mesDe(f) {
+  const d = new Date(f.vencimento || f.criado || Date.now());
+  return f.vencimento ? d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2)
+                      : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+const comMes = (g, f) => g.destino + (g.subpasta === 'mes' ? '/' + mesDe(f) : '');
 function montarProposta(fatos, regras) {
   const p = propor(fatos, regras);
   // quem já está dentro de uma pasta com o nome do destino fica onde está
   p.grupos.forEach(g => {
     g.itens = g.itens.filter(i => {
-      if (!jaNoLugar(fatos[i].caminho, g.destino, null)) return true;
+      if (!jaNoLugar(fatos[i].caminho, g.destino, null) && !jaNoLugar(fatos[i].caminho, comMes(g, fatos[i]), null)) return true;
       p.ignorados.push({ i, porque: 'já está no lugar' }); return false;
     });
   });
@@ -84,13 +91,13 @@ function montarProposta(fatos, regras) {
     if (f.duplicadoDe) a.original = 'igual a ' + nomeDe(f.duplicadoDe).normalize('NFC');
   });
   const destinoDe = {};
-  p.grupos.forEach(g => g.itens.forEach(i => { destinoDe[i] = g.destino; }));
+  p.grupos.forEach(g => g.itens.forEach(i => { destinoDe[i] = comMes(g, fatos[i]); }));
   const variasPastas = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho))).length > 1;
   p.itens = fatos.map((f, i) => ({
     i, nome: f.some ? f.nome + ' (não encontrado)' : f.nome, caminho: f.caminho, tamanho: f.tamanho, pasta: til(pastaDe(f.caminho)),
     // seleção com arquivos de mais de uma pasta: a página mostra de onde cada um vem
     mostraPasta: variasPastas,
-    destinoPadrao: destinoDe[i] || '',
+    destinoPadrao: destinoDe[i] || '', mes: mesDe(f),
     renomeia: !!destinoDe[i] && existe(pastaDestino(f.caminho, destinoDe[i], null) + '/' + nomeDe(f.caminho)),
   }));
   const pais = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho)));
@@ -103,7 +110,7 @@ function textoDaProposta(p) {
   l.push(n + ' arquivos · ' + p.grupos.length + ' grupos · ' + tamanhoTexto(bytes) + ' · pastas criadas em: ' + p.onde);
   p.grupos.forEach(g => {
     l.push('', g.destino + ' (' + g.itens.length + ') — ' + g.motivo);
-    g.itens.forEach(i => l.push('  ' + p.itens[i].nome + (p.itens[i].renomeia ? '  [ganha outro nome]' : '')));
+    g.itens.forEach(i => l.push('  ' + (g.subpasta === 'mes' ? p.itens[i].mes + '/' : '') + p.itens[i].nome + (p.itens[i].renomeia ? '  [ganha outro nome]' : '')));
   });
   if (p.atencao.length) {
     l.push('', 'Atenção: sugestões para a lixeira, desmarcadas (' + p.atencao.length + ')');

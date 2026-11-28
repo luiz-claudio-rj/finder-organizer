@@ -117,6 +117,8 @@ function fatoDe(caminho) {
   if (!fato.nuvem && !fato.pacote && (ext === 'pdf' || ext === 'xml')) {
     const texto = ext === 'pdf' ? textoPDF(caminho) : textoArquivo(caminho);
     fato.padroes = { linha_digitavel: ext === 'pdf' && linhaDigitavel(texto), chave_nfe: chaveNFe(texto) };
+    // o começo do texto fica só na memória, para as regras por conteúdo; não é gravado nem mostrado
+    if (ext === 'pdf') { fato.texto = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000); fato.vencimento = vencimentoBoleto(texto, fato.criado); }
   }
   return fato;
 }

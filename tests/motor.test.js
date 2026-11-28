@@ -75,7 +75,8 @@ teste('comprovante pela origem, com o domínio no motivo', () => {
   igual(p.grupos[0].destino, 'Financeiro/Comprovantes'); igual(p.grupos[0].motivo, 'Baixado de app.nubank.com.br');
 });
 teste('planilha baixada do banco não vira comprovante', () =>
-  igual(grupoDe(f({ nome: 'extrato.csv', ext: 'csv', origem: ['itau.com.br'] })), 'Planilhas'));
+  igual(grupoDe(f({ nome: 'lancamentos.csv', ext: 'csv', origem: ['itau.com.br'] })), 'Planilhas'));
+teste('extrato em planilha vai para Extratos', () => igual(grupoDe(f({ nome: 'extrato.csv', ext: 'csv' })), 'Financeiro/Extratos'));
 teste('WhatsApp pelo nome', () => igual(grupoDe(f({ nome: 'WhatsApp Image 2026-11-01.jpeg', ext: 'jpeg' })), 'WhatsApp'));
 teste('print pelo metadado', () => igual(grupoDe(f({ nome: 'Captura.png', ext: 'png', capturaDeTela: true })), 'Prints'));
 teste('tipo: imagem, vídeo, planilha, compactado, instalador', () => {
@@ -84,7 +85,7 @@ teste('tipo: imagem, vídeo, planilha, compactado, instalador', () => {
   igual(grupoDe(f({ nome: 'a.dmg', ext: 'dmg' })), 'Instaladores');
 });
 teste('tipo pelo UTType quando a extensão é desconhecida', () => igual(grupoDe(f({ nome: 'a.jxl', ext: 'jxl', uti: ['public.image'] })), 'Imagens'));
-teste('resto vai para Outros', () => igual(grupoDe(f({ nome: 'a.sql', ext: 'sql' })), 'Outros'));
+teste('resto vai para Outros', () => igual(grupoDe(f({ nome: 'a.xyz', ext: 'xyz' })), 'Outros'));
 teste('sem extensão vai para Outros', () => igual(grupoDe(f({ nome: 'Makefile', ext: '' })), 'Outros'));
 
 teste('duplicado vai para Atenção com o grupo alternativo, fora dos cartões', () => {
@@ -113,7 +114,49 @@ teste('mesmo destino junta os motivos sem repetir', () => {
   igual(p.grupos[0].motivo, 'O nome contém "comprovante" · Baixado de itau.com.br');
 });
 teste('grupos saem na ordem das regras, Outros por último', () => {
-  const p = propor([f({ nome: 'a.sql', ext: 'sql' }), f({ nome: 'b.zip', ext: 'zip' }), f({ nome: 'c.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })], REGRAS);
+  const p = propor([f({ nome: 'a.xyz', ext: 'xyz' }), f({ nome: 'b.zip', ext: 'zip' }), f({ nome: 'c.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })], REGRAS);
   igual(p.grupos.map(g => g.destino), ['Financeiro/Boletos', 'Compactados', 'Outros']);
 });
+teste('vencimento do boleto: fator antigo e fator depois de 2025', () => {
+  igual(new Date(vencimentoBoleto(BOLETO, Date.UTC(2008, 0, 1))).toISOString().slice(0, 10), '2007-12-31');
+  // o mesmo fator 3737, lido perto de 2032, cai na contagem nova (22/02/2025 + 2737 dias)
+  igual(new Date(vencimentoBoleto(BOLETO, Date.UTC(2032, 7, 1))).toISOString().slice(0, 10), '2032-08-21');
+  igual(vencimentoBoleto('sem boleto aqui', 0), null);
+  igual(vencimentoBoleto(arrecadacao('6', 10), 0), null);
+});
+teste('boleto leva a marca de uma pasta por mês', () => {
+  const p = propor([f({ nome: 'c.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })], REGRAS);
+  igual([p.grupos[0].destino, p.grupos[0].subpasta], ['Financeiro/Boletos', 'mes']);
+});
+teste('fatura: pelo nome e pelo texto; com linha digitável continua boleto', () => {
+  igual(grupoDe(f({ nome: 'Fatura_MP_20260810.pdf', ext: 'pdf' })), 'Financeiro/Faturas');
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: semAcento('Resumo da fatura  Vencimento 10/12  Pagamento mínimo R$ 50') })), 'Financeiro/Faturas');
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: 'a palavra fatura aparece solta, sem mais nada' })), 'Documentos');
+  igual(grupoDe(f({ nome: 'fatura energia.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })), 'Financeiro/Boletos');
+});
+teste('extrato, contrato e currículo', () => {
+  igual(grupoDe(f({ nome: 'Extrato novembro.pdf', ext: 'pdf' })), 'Financeiro/Extratos');
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: 'extrato de conta corrente saldo anterior' })), 'Financeiro/Extratos');
+  // falar de extrato e de saldo no meio de um e-mail ou de um relatório não faz do arquivo um extrato
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: 'segue o extrato pedido; o saldo fechou negativo no mes' })), 'Documentos');
+  igual(grupoDe(f({ nome: 'Contrato de locação.pdf', ext: 'pdf' })), 'Contratos');
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: 'de um lado a contratante e de outro a contratada' })), 'Contratos');
+  igual(grupoDe(f({ nome: 'contrato.png', ext: 'png' })), 'Imagens');
+  igual(grupoDe(f({ nome: 'Currículo 2026.docx', ext: 'docx' })), 'Currículos');
+  igual(grupoDe(f({ nome: 'CV - Fulano.pdf', ext: 'pdf' })), 'Currículos');
+  igual(grupoDe(f({ nome: 'cvs-relatorio.pdf', ext: 'pdf' })), 'Documentos');
+});
+teste('nota fiscal pelo nome e pelo texto', () => {
+  igual(grupoDe(f({ nome: 'NFSe_123.pdf', ext: 'pdf' })), 'Notas fiscais');
+  igual(grupoDe(f({ nome: 'danfe 5541.pdf', ext: 'pdf' })), 'Notas fiscais');
+  igual(grupoDe(f({ nome: 'x.pdf', ext: 'pdf', texto: 'prefeitura municipal nota fiscal de servico eletronica' })), 'Notas fiscais');
+  igual(grupoDe(f({ nome: 'confere.pdf', ext: 'pdf' })), 'Documentos');
+});
+teste('código e dados', () => {
+  igual(['sql', 'json', 'sh', 'html', 'py'].map(e => grupoDe(f({ nome: 'a.' + e, ext: e }))), Array(5).fill('Código e dados'));
+  igual(grupoDe(f({ nome: 'nfe.xml', ext: 'xml', padroes: { chave_nfe: true } })), 'Notas fiscais');
+  igual(grupoDe(f({ nome: 'config.xml', ext: 'xml' })), 'Código e dados');
+  igual(grupoDe(f({ nome: 'leia.md', ext: 'md' })), 'Documentos');
+});
+teste('conteudo: sem nenhuma chave conhecida não casa', () => verdade(!casa({ conteudo: {} }, f({ texto: 'qualquer' }))));
 relatorio();

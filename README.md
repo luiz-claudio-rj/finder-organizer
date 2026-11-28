@@ -14,12 +14,16 @@ Você seleciona os arquivos (ou manda organizar a pasta Downloads) e o Organizad
 
 | Grupo | Como reconhece |
 |---|---|
-| Financeiro/Boletos | PDF com linha digitável de boleto ou de conta de consumo, com os dígitos verificadores conferidos |
-| Notas fiscais | PDF ou XML com chave de acesso de NF-e válida |
+| Financeiro/Boletos | PDF com linha digitável de boleto ou de conta de consumo, com os dígitos verificadores conferidos. Uma subpasta por mês de vencimento (`2026-11`) |
+| Financeiro/Faturas | "Fatura" no nome, ou PDF de fatura de cartão reconhecido pelo texto |
+| Financeiro/Extratos | "Extrato" no nome, ou PDF de extrato bancário reconhecido pelo texto |
 | Financeiro/Comprovantes | Nome com "comprovante", ou PDF e imagem baixados do site de um banco |
+| Notas fiscais | PDF ou XML com chave de acesso de NF-e válida, ou NFS-e e DANFE pelo nome ou pelo texto |
+| Contratos e Currículos | Pelo nome do arquivo; contratos também pelo texto ("contratante" e "contratada") |
 | WhatsApp | Nome "WhatsApp Image…", "WhatsApp Video…", ou baixado do WhatsApp Web |
 | Prints | Capturas de tela do macOS |
 | Imagens, Vídeos, Áudios, Planilhas, Documentos, Compactados, Instaladores | Tipo de arquivo |
+| Código e dados | SQL, JSON, scripts, HTML e outros arquivos de programação |
 | Outros | O que não se encaixou em nada |
 
 Além disso, numa área separada e **desmarcada**, ele sugere para a Lixeira:
@@ -81,7 +85,9 @@ zsh uninstall.sh
 
 As regras ficam em [`src/regras.json`](src/regras.json), avaliadas em ordem: a primeira que casar decide o grupo. Para usar as suas, copie o arquivo para `~/Library/Application Support/Organizador/regras.json` e edite.
 
-Condições: `extensao`, `uttype`, `nome` (`contem`, `comeca_com`, `regex`), `origem` (domínio de onde o arquivo foi baixado), `conteudo` (`linha_digitavel`, `chave_nfe`), `captura_de_tela`, `duplicado`, `instalador_usado`, `tamanho`, `data`, combinadas com `todas` e `qualquer`.
+Condições: `extensao`, `uttype`, `nome` (`contem`, `comeca_com`, `regex`), `origem` (domínio de onde o arquivo foi baixado), `conteudo` (`padrao`: `linha_digitavel` ou `chave_nfe`; `contem`, `contem_todas`, `contem_alguma`: trechos do texto do PDF), `captura_de_tela`, `duplicado`, `instalador_usado`, `tamanho`, `data`, combinadas com `todas` e `qualquer`.
+
+Uma regra com `"subpasta": "mes"` cria, dentro da pasta de destino, uma subpasta por mês: o do vencimento, para boleto, ou o da data do arquivo.
 
 ## Problemas
 

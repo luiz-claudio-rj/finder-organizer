@@ -28,23 +28,36 @@ function dvNFe(num) { const r = restoMod11(num); return r < 2 ? 0 : 11 - r; }
 const RE_BOLETO = /(?<!\d)(\d{5})\.?(\d{5})\s*(\d{5})\.?(\d{6})\s*(\d{5})\.?(\d{6})\s*(\d)\s*(\d{14})(?!\d)/g;
 const RE_ARRECADACAO = /(?<!\d)(8\d{10})[-\s]?(\d)\s*(\d{11})[-\s]?(\d)\s*(\d{11})[-\s]?(\d)\s*(\d{11})[-\s]?(\d)(?!\d)/g;
 
-// Linha digitável de boleto (47 dígitos) ou de conta de concessionária (48), com os dígitos conferidos.
-function linhaDigitavel(texto) {
+// Procura no texto uma linha digitável de boleto (47 dígitos) ou de conta de concessionária (48), com os
+// dígitos conferidos. Devolve { fator } para boleto (o fator de vencimento) e {} para conta de consumo.
+function acharBoleto(texto) {
   texto = String(texto || '');
   let m;
   RE_BOLETO.lastIndex = 0;
   while ((m = RE_BOLETO.exec(texto))) {
     const c1 = m[1] + m[2], c2 = m[3] + m[4], c3 = m[5] + m[6];
     if (/^0+$/.test(c1 + c2 + c3)) continue;
-    if (dvMod10(c1.slice(0, 9)) === +c1[9] && dvMod10(c2.slice(0, 10)) === +c2[10] && dvMod10(c3.slice(0, 10)) === +c3[10]) return true;
+    if (dvMod10(c1.slice(0, 9)) === +c1[9] && dvMod10(c2.slice(0, 10)) === +c2[10] && dvMod10(c3.slice(0, 10)) === +c3[10]) return { fator: +m[8].slice(0, 4) };
   }
   RE_ARRECADACAO.lastIndex = 0;
   while ((m = RE_ARRECADACAO.exec(texto))) {
     const dv = '67'.includes(m[1][2]) ? dvMod10 : ('89'.includes(m[1][2]) ? dvArrecadacao11 : null);
     if (!dv) continue;
-    if ([1, 3, 5, 7].every(i => dv(m[i]) === +m[i + 1])) return true;
+    if ([1, 3, 5, 7].every(i => dv(m[i]) === +m[i + 1])) return {};
   }
-  return false;
+  return null;
+}
+function linhaDigitavel(texto) { return acharBoleto(texto) !== null; }
+
+// Data de vencimento escrita na linha digitável, em milissegundos, ou null. O fator conta os dias desde
+// 07/10/1997 e, ao chegar em 9999 (21/02/2025), recomeçou em 1000. Entre as duas leituras possíveis fica
+// a mais próxima da data de referência (a do arquivo).
+function vencimentoBoleto(texto, referencia) {
+  const b = acharBoleto(texto);
+  if (!b || !(b.fator >= 1000)) return null;
+  const DIA = 86400000, antiga = Date.UTC(1997, 9, 7) + b.fator * DIA, nova = Date.UTC(2025, 1, 22) + (b.fator - 1000) * DIA;
+  const ref = referencia || Date.now();
+  return Math.abs(antiga - ref) <= Math.abs(nova - ref) ? antiga : nova;
 }
 
 const UFS = ['11', '12', '13', '14', '15', '16', '17', '21', '22', '23', '24', '25', '26', '27', '28', '29',
@@ -93,7 +106,15 @@ function casa(cond, fato) {
         return false;
       }
       case 'origem': return dominioCasa(v, fato.origem) !== null;
-      case 'conteudo': return !!(fato.padroes && fato.padroes[v.padrao]);
+      case 'conteudo': {
+        // padrao: validador pronto. contem / contem_todas / contem_alguma: trechos do texto do PDF, sem acento nem caixa.
+        const tem = trecho => (fato.texto || '').includes(semAcento(trecho));
+        if (v.padrao !== undefined && !(fato.padroes && fato.padroes[v.padrao])) return false;
+        if (v.contem !== undefined && !tem(v.contem)) return false;
+        if (v.contem_todas !== undefined && !v.contem_todas.every(tem)) return false;
+        if (v.contem_alguma !== undefined && !v.contem_alguma.some(tem)) return false;
+        return ['padrao', 'contem', 'contem_todas', 'contem_alguma'].some(k => v[k] !== undefined);
+      }
       case 'captura_de_tela': return !!fato.capturaDeTela === !!v;
       case 'duplicado': return !!fato.duplicado === !!v;
       case 'instalador_usado': return !!fato.instaladorUsado === !!v;
@@ -143,6 +164,7 @@ function propor(fatos, regras) {
     let g = porDestino[regra.destino];
     if (!g) {
       g = porDestino[regra.destino] = { id: regra.id, nome: regra.nome, destino: regra.destino, icone: regra.icone || 'outros', motivos: [], itens: [] };
+      if (regra.subpasta) g.subpasta = regra.subpasta;       // "mes": dentro da pasta, uma subpasta por mês
       grupos.push(g);
     }
     const mot = motivoDe(regra, fato);
@@ -159,7 +181,7 @@ function propor(fatos, regras) {
       // o grupo para onde vai se a pessoa não marcar o descarte; só entra no cartão nessa hora
       const alt = comuns.find(r => regraCasa(r, fato));
       atencao.push({ i, tipo: descarte.id, motivo: motivoDe(descarte, fato),
-                     grupo: alt ? { id: alt.id, nome: alt.nome, destino: alt.destino, icone: alt.icone || 'outros', motivo: motivoDe(alt, fato) } : null });
+                     grupo: alt ? { id: alt.id, nome: alt.nome, destino: alt.destino, icone: alt.icone || 'outros', motivo: motivoDe(alt, fato), subpasta: alt.subpasta || '' } : null });
       return;
     }
     const g = agrupar(i, fato);

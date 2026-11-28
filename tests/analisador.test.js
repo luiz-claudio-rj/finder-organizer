@@ -43,6 +43,10 @@ teste('PDF com linha digitável', () => {
   const f = fatoDe(grava('conta.pdf', pdfCom('Linha: 00190.50095 40144.816069 06809.350314 3 37370000000100')));
   igual(f.padroes.linha_digitavel, true); igual(f.padroes.chave_nfe, false);
 });
+teste('PDF de boleto: guarda o vencimento e o começo do texto, sem acento', () => {
+  const f = fatoDe(grava('venc.pdf', pdfCom('Vencimento: 00190.50095 40144.816069 06809.350314 3 37370000000100')));
+  verdade(f.vencimento > 0, 'tem vencimento'); verdade(f.texto.startsWith('vencimento: 00190'), f.texto);
+});
 teste('PDF sem nada de especial', () => igual(fatoDe(grava('carta.pdf', pdfCom('Prezado cliente, segue a carta.'))).padroes.linha_digitavel, false));
 teste('PDF com lixo dentro não trava e cai no tipo', () => {
   const f = fatoDe(grava('quebrado.pdf', 'isto nao e um pdf \u0000\u0001\u0002'));

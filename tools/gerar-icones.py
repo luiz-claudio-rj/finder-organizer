@@ -120,6 +120,11 @@ I['caixa'] = sombra(22) + corpo(
 
 I['outros'] = sombra(18) + corpo(bloco(11, 11, 42, 40, 12, 'cinza') + pontos((22, 32, 42), 31, 3.6))
 
+I['codigo'] = sombra(21) + corpo(bloco(9, 12, 46, 38, 8, 'tinta')
+    + f'<circle cx="16" cy="19" r="1.800" fill="{P["coral"]}"/><circle cx="21.5" cy="19" r="1.800" fill="{P["ambar"]}"/><circle cx="27" cy="19" r="1.800" fill="{P["verde"]}"/>'
+    + f'<path class="a-mira" d="m25 29-6 5.5 6 5.500M39 29l6 5.5-6 5.500" fill="none" stroke="{CLARO["agua"]}" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'
+    + f'<path class="a-play" d="m34.500 27-5 15" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>', -5)
+
 I['lixeira'] = sombra(17) + corpo(
     f'<path d="{LATA}" fill="{E["cinza"]}" transform="translate(0 3)"/><path d="{LATA}" fill="url(#g-cinza)"/>'
     f'<path d="M25 26l1.300 21M32 26v21M39 26l-1.300 21" stroke="{E["cinza"]}" stroke-width="2.400" stroke-linecap="round"/>'
