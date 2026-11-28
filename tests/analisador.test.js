@@ -38,6 +38,12 @@ teste('origem do download vira domínio, sem www e sem repetir', () => {
   origem(c, ['https://www.nubank.com.br/a/b.pdf', 'https://app.nubank.com.br/', 'https://www.nubank.com.br/outra']);
   igual(fatoDe(c).origem, ['nubank.com.br', 'app.nubank.com.br']);
 });
+teste('app que recebeu o arquivo, com o AirDrop pelo nome conhecido', () => {
+  const a = grava('recebido.pdf', 'x'), b = grava('airdrop.jpg', 'x');
+  rodar('/usr/bin/xattr', ['-w', 'com.apple.quarantine', '0083;65f00000;WhatsApp;', a]);
+  rodar('/usr/bin/xattr', ['-w', 'com.apple.quarantine', '0081;65f00000;sharingd;ABC-123', b]);
+  igual([fatoDe(a).app, fatoDe(b).app, fatoDe(grava('local.txt', 'x')).app], ['WhatsApp', 'AirDrop', '']);
+});
 teste('arquivo sem atributo de origem', () => igual(fatoDe(grava('semorigem.txt', 'x')).origem, []));
 teste('PDF com linha digitável', () => {
   const f = fatoDe(grava('conta.pdf', pdfCom('Linha: 00190.50095 40144.816069 06809.350314 3 37370000000100')));

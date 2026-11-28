@@ -78,6 +78,19 @@ teste('planilha baixada do banco não vira comprovante', () =>
   igual(grupoDe(f({ nome: 'lancamentos.csv', ext: 'csv', origem: ['itau.com.br'] })), 'Planilhas'));
 teste('extrato em planilha vai para Extratos', () => igual(grupoDe(f({ nome: 'extrato.csv', ext: 'csv' })), 'Financeiro/Extratos'));
 teste('WhatsApp pelo nome', () => igual(grupoDe(f({ nome: 'WhatsApp Image 2026-11-01.jpeg', ext: 'jpeg' })), 'WhatsApp'));
+teste('recebido pelo app: WhatsApp pega o que não tem o nome padrão, mas o assunto vence o canal', () => {
+  igual(grupoDe(f({ nome: 'lista de compras.pdf', ext: 'pdf', app: 'WhatsApp' })), 'WhatsApp');
+  igual(grupoDe(f({ nome: 'IMG_0012.jpg', ext: 'jpg', app: 'whatsapp' })), 'WhatsApp');
+  igual(grupoDe(f({ nome: 'conta.pdf', ext: 'pdf', app: 'WhatsApp', padroes: { linha_digitavel: true } })), 'Financeiro/Boletos');
+  igual(grupoDe(f({ nome: 'Contrato social.pdf', ext: 'pdf', app: 'WhatsApp' })), 'Contratos');
+  igual(grupoDe(f({ nome: 'foto.jpg', ext: 'jpg', app: 'Brave' })), 'Imagens');
+  verdade(!casa({ recebido_por: ['WhatsApp'] }, f({ app: '' })));
+});
+teste('prints de outros apps e gravações de tela', () => {
+  igual(grupoDe(f({ nome: 'SCR-20261128.png', ext: 'png', app: 'Shottr' })), 'Prints');
+  igual(grupoDe(f({ nome: 'Gravação de Tela 2026-11-28 às 10.00.00.mov', ext: 'mov' })), 'Prints');
+  igual(grupoDe(f({ nome: 'manual.pdf', ext: 'pdf', app: 'Shottr' })), 'Documentos');
+});
 teste('print pelo metadado', () => igual(grupoDe(f({ nome: 'Captura.png', ext: 'png', capturaDeTela: true })), 'Prints'));
 teste('tipo: imagem, vídeo, planilha, compactado, instalador', () => {
   igual(grupoDe(f({ nome: 'a.heic', ext: 'heic' })), 'Imagens'); igual(grupoDe(f({ nome: 'a.MOV', ext: 'MOV' })), 'Vídeos');

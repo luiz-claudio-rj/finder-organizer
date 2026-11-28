@@ -106,6 +106,7 @@ function casa(cond, fato) {
         return false;
       }
       case 'origem': return dominioCasa(v, fato.origem) !== null;
+      case 'recebido_por': return !!fato.app && v.some(a => semAcento(a) === semAcento(fato.app));   // app que baixou ou recebeu o arquivo
       case 'conteudo': {
         // padrao: validador pronto. contem / contem_todas / contem_alguma: trechos do texto do PDF, sem acento nem caixa.
         const tem = trecho => (fato.texto || '').includes(semAcento(trecho));

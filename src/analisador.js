@@ -31,6 +31,21 @@ function atributo(caminho, nome) {
   } catch (e) { return null; }
 }
 
+// O macOS anota em todo arquivo vindo de fora o app que o recebeu ("0083;65f0…;WhatsApp;…"). O AirDrop
+// aparece com o nome do serviço do sistema, por isso a troca.
+const APELIDOS_DE_APP = { sharingd: 'AirDrop', 'com.apple.shortcuts': 'Atalhos' };
+function appQueRecebeu(caminho) {
+  try {
+    const nome = 'com.apple.quarantine', tam = $.getxattr(caminho, nome, null, 0, 0, 0);
+    if (!(tam > 0) || tam > 4096) return '';
+    const buf = $.NSMutableData.dataWithLength(tam);
+    if ($.getxattr(caminho, nome, buf.mutableBytes, tam, 0, 0) <= 0) return '';
+    const s = $.NSString.alloc.initWithDataEncoding(buf, 4);
+    const app = s.isNil() ? '' : (ObjC.unwrap(s).split(';')[2] || '').trim();
+    return APELIDOS_DE_APP[app] || app;
+  } catch (e) { return ''; }
+}
+
 function dominiosDe(urls) {
   const vistos = [];
   for (const u of [].concat(urls || [])) {
@@ -93,7 +108,7 @@ function fatoDe(caminho) {
   const nome = caminho.split('/').pop().normalize('NFC');
   const ponto = nome.lastIndexOf('.');
   const ext = ponto > 0 ? nome.slice(ponto + 1).toLowerCase() : '';
-  const fato = { caminho, nome, ext, tamanho: 0, criado: 0, uti: [], origem: [], capturaDeTela: false,
+  const fato = { caminho, nome, ext, tamanho: 0, criado: 0, uti: [], origem: [], app: '', capturaDeTela: false,
                  padroes: {}, duplicado: false, instaladorUsado: null, pasta: false, baixando: false, nuvem: false, some: false };
   const at = fm.attributesOfItemAtPathError(caminho, null);
   if (at.isNil()) { fato.some = true; fato.pasta = true; return fato; }   // sumiu entre a seleção e a análise
@@ -111,6 +126,7 @@ function fatoDe(caminho) {
   if (fato.baixando) return fato;
   fato.uti = tiposDe(caminho);
   fato.origem = dominiosDe(atributo(caminho, 'com.apple.metadata:kMDItemWhereFroms'));
+  fato.app = appQueRecebeu(caminho);
   fato.capturaDeTela = atributo(caminho, 'com.apple.metadata:kMDItemIsScreenCapture') === true
     || /^(captura de tela|screenshot|screen shot|captura de ecrã) /i.test(nome);
   fato.nuvem = naNuvem($.NSURL.fileURLWithPath(caminho));

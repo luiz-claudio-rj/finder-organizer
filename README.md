@@ -20,8 +20,8 @@ Você seleciona os arquivos (ou manda organizar a pasta Downloads) e o Organizad
 | Financeiro/Comprovantes | Nome com "comprovante", ou PDF e imagem baixados do site de um banco |
 | Notas fiscais | PDF ou XML com chave de acesso de NF-e válida, ou NFS-e e DANFE pelo nome ou pelo texto |
 | Contratos e Currículos | Pelo nome do arquivo; contratos também pelo texto ("contratante" e "contratada") |
-| WhatsApp | Nome "WhatsApp Image…", "WhatsApp Video…", ou baixado do WhatsApp Web |
-| Prints | Capturas de tela do macOS |
+| WhatsApp | Recebido pelo app do WhatsApp, baixado do WhatsApp Web ou com o nome "WhatsApp Image…" |
+| Prints | Capturas de tela do macOS e de apps como o Shottr, e gravações de tela |
 | Imagens, Vídeos, Áudios, Planilhas, Documentos, Compactados, Instaladores | Tipo de arquivo |
 | Código e dados | SQL, JSON, scripts, HTML e outros arquivos de programação |
 | Outros | O que não se encaixou em nada |
@@ -85,7 +85,7 @@ zsh uninstall.sh
 
 As regras ficam em [`src/regras.json`](src/regras.json), avaliadas em ordem: a primeira que casar decide o grupo. Para usar as suas, copie o arquivo para `~/Library/Application Support/Organizador/regras.json` e edite.
 
-Condições: `extensao`, `uttype`, `nome` (`contem`, `comeca_com`, `regex`), `origem` (domínio de onde o arquivo foi baixado), `conteudo` (`padrao`: `linha_digitavel` ou `chave_nfe`; `contem`, `contem_todas`, `contem_alguma`: trechos do texto do PDF), `captura_de_tela`, `duplicado`, `instalador_usado`, `tamanho`, `data`, combinadas com `todas` e `qualquer`.
+Condições: `extensao`, `uttype`, `nome` (`contem`, `comeca_com`, `regex`), `origem` (domínio de onde o arquivo foi baixado), `recebido_por` (app que baixou ou recebeu o arquivo: `WhatsApp`, `AirDrop`, `MSTeams`, `Brave`…), `conteudo` (`padrao`: `linha_digitavel` ou `chave_nfe`; `contem`, `contem_todas`, `contem_alguma`: trechos do texto do PDF), `captura_de_tela`, `duplicado`, `instalador_usado`, `tamanho`, `data`, combinadas com `todas` e `qualquer`.
 
 Uma regra com `"subpasta": "mes"` cria, dentro da pasta de destino, uma subpasta por mês: o do vencimento, para boleto, ou o da data do arquivo.
 
