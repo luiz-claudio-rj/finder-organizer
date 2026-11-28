@@ -131,6 +131,36 @@
   .faq details[open] summary::after { transform: rotate(45deg); }
   .faq p { color: var(--tinta2); padding: 0 0 20px; max-width: 62ch; }
 
+  /* apoio */
+  .apoie { background: var(--cartao); border-radius: 36px; box-shadow: var(--sombra); padding: clamp(28px, 5vw, 56px); display: flex; gap: clamp(16px, 4vw, 40px); align-items: center; flex-wrap: wrap; }
+  .apoie > svg { width: clamp(110px, 16vw, 170px); height: auto; flex: none; }
+  .apoie > div { flex: 1; min-width: 260px; display: grid; gap: 16px; justify-items: start; }
+  .bt svg { width: 18px; height: 18px; color: #f06aa6; }
+  dialog.apoio { border: 0; border-radius: 30px; padding: 30px; width: min(520px, calc(100vw - 32px)); background: var(--cartao); color: var(--tinta); box-shadow: var(--sombra-alta); font: inherit; }
+  dialog.apoio::backdrop { background: rgba(20, 16, 8, .5); }
+  dialog.apoio h3 { font-size: 24px; margin: 0 0 6px; padding-right: 40px; }
+  dialog.apoio p { color: var(--tinta2); margin: 0 0 18px; font-size: 16px; }
+  .apoio-fechar { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--suave); color: var(--tinta); font-size: 22px; line-height: 1; cursor: pointer; }
+  .apoio-opcoes { display: grid; gap: 10px; }
+  .apoio-opcao { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; padding: 14px 16px; border: 0; border-radius: 22px; background: var(--suave); color: var(--tinta); font: inherit; text-decoration: none; cursor: pointer; transition: transform .2s var(--mola); }
+  .apoio-opcao:hover { transform: translateY(-2px) scale(1.01); }
+  .apoio-opcao strong { display: block; font-size: 18px; font-weight: 750; }
+  .apoio-opcao small { display: block; color: var(--tinta2); font-size: 14.5px; line-height: 1.4; }
+  .apoio-marca { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; }
+  .apoio-marca svg { width: 28px; height: 28px; }
+  .pix-marca { background: color-mix(in srgb, #32bcad 22%, var(--cartao)); color: #1a9c8f; }
+  .gh-marca { background: color-mix(in srgb, #f06aa6 22%, var(--cartao)); color: #e0448a; }
+  .apoio-voltar { border: 0; background: none; color: var(--tinta2); font: inherit; font-weight: 650; padding: 0; margin: 0 0 12px; cursor: pointer; }
+  .pix-corpo { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .qr { width: 176px; height: 176px; background: #fff; border-radius: 18px; padding: 16px; flex: none; }   /* margem branca em volta, como pede o padrão do QR */
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .pix-lado { display: grid; gap: 16px; min-width: 0; justify-items: start; }
+  .bt.pix-bt { background: #32bcad; color: #06302c; padding: 12px 22px; }
+  .pix-confira p { font-size: 14.5px; margin: 0 0 6px; }
+  .pix-confira dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 15px; }
+  .pix-confira dt { color: var(--tinta2); }
+  .pix-confira dd { margin: 0; font-weight: 650; }
+
   footer { margin-top: clamp(64px, 10vw, 120px); border-top: 1px solid var(--linha); padding: 28px 0 44px; color: var(--tinta2); font-size: 15px; }
   footer .largo { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
   footer .largo span:first-child { margin-right: auto; }
@@ -327,14 +357,61 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
       <details><summary>Como ele sabe que um PDF é boleto?</summary><p>Ele procura a linha digitável no texto do PDF e confere os dígitos verificadores, para um número comprido qualquer não virar boleto. Com a nota fiscal é igual: a chave de acesso precisa ser válida. PDF escaneado, sem texto, é agrupado pelo tipo.</p></details>
       <details><summary>Posso mudar as regras?</summary><p>Pode. As regras são um arquivo JSON, avaliado em ordem. Copie o padrão para <code>~/Library/Application Support/Organizador/regras.json</code> e ajuste: dá para criar grupos por nome, por domínio de origem, por extensão e por conteúdo.</p></details>
       <details><summary>Ele organiza sozinho, em segundo plano?</summary><p>Ainda não. Nesta versão ele só age quando você pede, e sempre mostra a proposta antes. A organização automática da Downloads está nos planos.</p></details>
-      <details><summary>É grátis mesmo?</summary><p>É, com licença MIT. É da mesma família do <a href="https://luiz-claudio-rj.github.io/finder-converter/">Converter para Mac</a>, que converte vídeo, áudio e imagem pelo botão direito.</p></details>
+      <details><summary>É grátis mesmo?</summary><p>É, com licença MIT, e vai continuar assim. Quem quiser agradecer pode <a href="#apoie">apoiar por Pix ou pelo GitHub</a>. É da mesma família do <a href="https://luiz-claudio-rj.github.io/finder-converter/">Converter para Mac</a>, que converte vídeo, áudio e imagem pelo botão direito.</p></details>
+    </div>
+  </section>
+
+  <section class="largo" id="apoie" aria-labelledby="t-apoie">
+    <div class="apoie">
+      <svg data-icone="comprovante" aria-hidden="true"></svg>
+      <div>
+        <h2 id="t-apoie">Apoie o Organizador</h2>
+        <p class="sub">Ele é grátis e vai continuar assim, sem anúncio e sem versão paga. Se ele te poupou uma tarde arrastando arquivo, dá para agradecer com o valor que quiser.</p>
+        <button class="bt" type="button" id="apoiar-abrir" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002Z"/></svg>Apoiar o projeto</button>
+      </div>
     </div>
   </section>
 </main>
 
+<dialog class="apoio" id="apoio" aria-labelledby="apoio-titulo">
+  <button class="apoio-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <div data-passo="escolha">
+    <h3 id="apoio-titulo">Como você prefere apoiar?</h3>
+    <p>Qualquer valor ajuda a manter o Organizador grátis.</p>
+    <div class="apoio-opcoes">
+      <button class="apoio-opcao" type="button" data-ir="pix" id="apoio-pix-opcao" hidden>
+        <span class="apoio-marca pix-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.1 16.600a2.900 2.900 0 0 1-2.060-.850l-2.980-2.980a.570.570 0 0 0-.780 0l-2.990 2.990a2.900 2.900 0 0 1-2.060.850h-.590l3.770 3.770a3.020 3.020 0 0 0 4.270 0l3.780-3.780zM6.230 7.400c.780 0 1.510.300 2.060.850l2.990 2.990c.210.210.560.210.780 0l2.980-2.980a2.900 2.900 0 0 1 2.060-.850h.360l-3.780-3.780a3.020 3.020 0 0 0-4.270 0L5.640 7.400z"/><path d="m20.370 9.860-2.280-2.280a.430.430 0 0 1-.160.030h-1.040c-.540 0-1.060.220-1.440.600l-2.980 2.980a1.430 1.430 0 0 1-2.020 0L7.460 8.200a2.040 2.040 0 0 0-1.440-.600H4.740a.440.440 0 0 1-.150-.030L2.300 9.860a3.020 3.020 0 0 0 0 4.270l2.290 2.290a.430.430 0 0 1 .150-.030h1.280c.540 0 1.060-.220 1.440-.600l2.990-2.990a1.470 1.470 0 0 1 2.020 0l2.980 2.980c.380.380.900.600 1.440.600h1.040c.060 0 .110.010.160.030l2.280-2.280a3.020 3.020 0 0 0 0-4.270"/></svg></span>
+        <span><strong>Pix</strong><small>Na hora, pelo app do seu banco. Você escolhe o valor.</small></span>
+      </button>
+      <a class="apoio-opcao" href="https://github.com/sponsors/luiz-claudio-rj" target="_blank" rel="noopener">
+        <span class="apoio-marca gh-marca" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002Z"/></svg></span>
+        <span><strong>GitHub Sponsors</strong><small>Apoio único ou mensal, de qualquer país. Abre o GitHub.</small></span>
+      </a>
+    </div>
+  </div>
+  <div data-passo="pix" hidden>
+    <button class="apoio-voltar" type="button" data-ir="escolha">‹ Voltar</button>
+    <div class="pix" id="pix" hidden>
+      <h3>Pix</h3>
+      <p>Aponte a câmera do celular ou use o código copia e cola no app do seu banco.</p>
+      <div class="pix-corpo">
+        <div class="qr" id="pix-qr" role="img" aria-label="QR Code do Pix para apoiar o Organizador"></div>
+        <div class="pix-lado">
+          <button class="bt pix-bt" type="button" id="pix-copiar">Copiar código Pix</button>
+          <div class="pix-confira">
+            <p>Confira na tela do seu banco antes de pagar:</p>
+            <dl id="pix-dados"></dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <footer>
   <div class="largo">
     <span>Organizador para Mac, feito por <a href="https://oluiz.dev">Luiz Claudio</a>.</span>
+    <a href="#apoie">Apoiar o projeto</a>
     <a href="https://github.com/luiz-claudio-rj/finder-organizer">Código no GitHub</a>
     <a href="https://github.com/luiz-claudio-rj/finder-organizer/issues">Relatar um problema</a>
     <a href="https://luiz-claudio-rj.github.io/finder-converter/">Converter para Mac</a>
@@ -364,9 +441,9 @@ if ('IntersectionObserver' in window) {
     setTimeout(() => tocar(v.target), 120 + (Number(v.target.dataset.ordem) || 0) * 110);
     olho.unobserve(v.target);
   }), { threshold: .6 });
-  document.querySelectorAll('.grupo svg, .faixa svg').forEach((s, k) => { s.dataset.ordem = k % 3; olho.observe(s); });
+  document.querySelectorAll('.grupo svg, .faixa svg, .apoie > svg').forEach((s, k) => { s.dataset.ordem = k % 3; olho.observe(s); });
 }
-document.querySelectorAll('.grupo, .faixa > div').forEach(c => c.addEventListener('mouseenter', () => tocar(c.querySelector('svg'))));
+document.querySelectorAll('.grupo, .faixa > div, .apoie').forEach(c => c.addEventListener('mouseenter', () => tocar(c.querySelector('svg'))));
 document.querySelector('.marca').addEventListener('mouseenter', e => tocar(e.currentTarget.querySelector('svg')));
 
 document.getElementById('copiar').addEventListener('click', async e => {
@@ -375,6 +452,78 @@ document.getElementById('copiar').addEventListener('click', async e => {
   catch (erro) { const r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); bt.textContent = 'Selecionado: ⌘C'; }
   setTimeout(() => { bt.textContent = 'Copiar'; }, 2200);
 });
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
+<script>
+/* Apoio: um botão abre a escolha entre Pix e GitHub Sponsors. */
+(() => {
+  const dlg = document.getElementById('apoio'), abrir = document.getElementById('apoiar-abrir');
+  if (!dlg || !abrir || !dlg.showModal) return;
+  const passo = nome => dlg.querySelectorAll('[data-passo]').forEach(p => { p.hidden = p.dataset.passo !== nome; });
+  abrir.addEventListener('click', () => { passo('escolha'); dlg.showModal(); });
+  dlg.addEventListener('click', e => {
+    const ir = e.target.closest('[data-ir]');
+    if (ir) { passo(ir.dataset.ir); return; }
+    if (e.target === dlg || e.target.closest('[data-fechar]')) dlg.close();      // clique fora da caixa também fecha
+  });
+})();
+</script>
+<script>
+/* Pix: gera o "copia e cola" (BR Code estático do Banco Central) e o QR Code.
+   Sem valor fixo: quem apoia escolhe quanto quer mandar. */
+(() => {
+  const PIX = {
+    chave: 'a25659b7-1c09-4fa6-905a-9b8ecd2c68b1', nome: 'Luiz Claudio', cidade: 'Sao Goncalo',
+    // aparece embaixo do QR para a pessoa conferir com a tela do banco dela; vazio = não mostra
+    confira: { 'Nome': 'Luiz Claudio Lessa Vargas Junior', 'Banco': 'Mercado Pago', 'Agência': '0001', 'Conta': '6579229643-4' },
+  };
+  const caixa = document.getElementById('pix');
+  if (!PIX.chave || !caixa) return;
+
+  const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const crc16 = txt => {                       // CRC16-CCITT-FALSE, exigido pelo padrão BR Code
+    let crc = 0xFFFF;
+    for (const ch of new TextEncoder().encode(txt)) {
+      crc ^= ch << 8;
+      for (let i = 0; i < 8; i++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  };
+  const limpa = (s, max) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').slice(0, max);
+  const corpo = campo('00', '01')
+    + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', PIX.chave))
+    + campo('52', '0000') + campo('53', '986') + campo('58', 'BR')
+    + campo('59', limpa(PIX.nome, 25)) + campo('60', limpa(PIX.cidade, 15))
+    + campo('62', campo('05', '***')) + '6304';
+  const copiaECola = corpo + crc16(corpo);
+
+  // dados que aparecem na tela de confirmação do banco de quem paga
+  const dados = document.getElementById('pix-dados');
+  Object.entries(PIX.confira).filter(([, v]) => v).forEach(([rotulo, valor]) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = rotulo; dd.textContent = valor;
+    dados.append(dt, dd);
+  });
+  if (!dados.children.length) dados.parentElement.hidden = true;
+  if (window.qrcode) {
+    const qr = qrcode(0, 'M');
+    qr.addData(copiaECola);
+    qr.make();
+    document.getElementById('pix-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } else {
+    document.getElementById('pix-qr').hidden = true;   // sem a biblioteca, fica o copia e cola
+  }
+  const botao = document.getElementById('pix-copiar');
+  botao.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(copiaECola); botao.textContent = 'Código copiado'; }
+    catch { prompt('Copie o código Pix:', copiaECola); }
+    setTimeout(() => (botao.textContent = 'Copiar código Pix'), 2000);
+  });
+  caixa.dataset.payload = copiaECola;   // usado nos testes
+  caixa.hidden = false;
+  const opcao = document.getElementById('apoio-pix-opcao');   // a opção Pix só aparece se o código pôde ser montado
+  if (opcao) opcao.hidden = false;
+})();
 </script>
 </body>
 </html>
