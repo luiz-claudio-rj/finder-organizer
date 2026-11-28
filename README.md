@@ -4,7 +4,7 @@ Organize arquivos em pastas por assunto com o botão direito no Finder: **Açõe
 Você vê a proposta antes de qualquer arquivo sair do lugar, e pode desfazer depois.
 Grátis, de código aberto e sem enviar nada para a internet.
 
-**Página do projeto, com demonstração:** https://luiz-claudio-rj.github.io/finder-organizer/
+**Página do projeto, com demonstração:** https://organizador.oluiz.dev/
 
 Da mesma família do [Converter para Mac](https://github.com/luiz-claudio-rj/finder-converter).
 

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://luiz-claudio-rj.github.io/finder-organizer/sitemap.xml
+Sitemap: https://organizador.oluiz.dev/sitemap.xml
