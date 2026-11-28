@@ -1,0 +1,11 @@
+#!/bin/zsh
+# Roda o Organizador direto do código, sem instalar.
+#   bin/organizador arquivo1 arquivo2 …            abre a janela com a proposta
+#   SEM_JANELA=1 bin/organizador ~/Downloads/*     só imprime a proposta; não move nada
+RAIZ="${0:A:h:h}"
+tmp=$(mktemp -t organizador).js
+cat "$RAIZ"/src/{motor,analisador,executor,organizar}.js > $tmp
+ORG_RECURSOS="${ORG_RECURSOS:-$RAIZ/src}" osascript -l JavaScript $tmp "${@:A}" 2> >(grep -v CG_PDF_VERBOSE >&2)
+cod=$?
+rm -f $tmp
+exit $cod

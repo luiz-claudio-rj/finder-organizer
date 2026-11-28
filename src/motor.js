@@ -163,6 +163,9 @@ function propor(fatos, regras) {
     const g = agrupar(i, fato);
     if (g) g.itens.push(i);
   });
+  // os grupos saem na ordem das regras: os mais específicos primeiro, Outros por último
+  const ordem = {}; comuns.forEach((r, k) => { if (ordem[r.destino] === undefined) ordem[r.destino] = k; });
+  grupos.sort((x, y) => ordem[x.destino] - ordem[y.destino]);
   grupos.forEach(g => { g.motivo = g.motivos.join(' · '); delete g.motivos; });
   return { grupos, atencao, ignorados };
 }

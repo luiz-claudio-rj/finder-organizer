@@ -105,4 +105,8 @@ teste('mesmo destino junta os motivos sem repetir', () => {
   igual(p.grupos.length, 1); igual(p.grupos[0].itens, [0, 1, 2]);
   igual(p.grupos[0].motivo, 'O nome contém "comprovante" · Baixado de itau.com.br');
 });
+teste('grupos saem na ordem das regras, Outros por último', () => {
+  const p = propor([f({ nome: 'a.sql', ext: 'sql' }), f({ nome: 'b.zip', ext: 'zip' }), f({ nome: 'c.pdf', ext: 'pdf', padroes: { linha_digitavel: true } })], REGRAS);
+  igual(p.grupos.map(g => g.destino), ['Financeiro/Boletos', 'Compactados', 'Outros']);
+});
 relatorio();

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizador</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fundo: #f5f4f0; --cartao: #ffffff; --tinta: #1d1c1a; --tinta2: #6b6862; --linha: #e2dfd8;
+    --marca: #2f6f5e; --marca-tinta: #ffffff; --marca-suave: #e3efea; --alerta: #9a5b12; --alerta-suave: #fbf0dc;
+    --sombra: 0 1px 2px rgba(40, 35, 25, .06), 0 4px 14px rgba(40, 35, 25, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #1c1d1b; --cartao: #262825; --tinta: #eeede8; --tinta2: #a3a199; --linha: #383a36;
+      --marca: #7cc4ad; --marca-tinta: #10201b; --marca-suave: #25352f; --alerta: #e5b56a; --alerta-suave: #35301f;
+      --sombra: 0 1px 2px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--fundo); color: var(--tinta); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+         display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; cursor: default; overflow: hidden; }
+  button, select, input { font: inherit; color: inherit; }
+  button { border: 1px solid var(--linha); background: var(--cartao); border-radius: 7px; padding: 6px 14px; min-height: 30px; }
+  button:hover { border-color: var(--tinta2); }
+  button.principal { background: var(--marca); border-color: var(--marca); color: var(--marca-tinta); font-weight: 600; }
+  button.principal:disabled { opacity: .45; }
+  button.liso { border-color: transparent; background: none; color: var(--marca); padding: 4px 6px; min-height: 0; }
+  :focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .tela { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* vazio, análise e resultado: uma coluna centralizada */
+  .centro { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; text-align: center; gap: 14px; }
+  .centro h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+  .centro p { margin: 0; color: var(--tinta2); max-width: 46ch; }
+  .soltar { width: min(520px, 100%); border: 1.5px dashed var(--linha); border-radius: 16px; padding: 34px 24px; background: var(--cartao); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .soltar.sobre { border-color: var(--marca); background: var(--marca-suave); }
+  .soltar svg { width: 54px; height: 54px; color: var(--marca); }
+  .linha-botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .barra { width: min(360px, 100%); height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--marca); transition: width .15s; }
+  .recentes { width: min(520px, 100%); text-align: left; margin-top: 10px; }
+  .recentes h2 { font-size: 12px; font-weight: 600; color: var(--tinta2); margin: 0 0 6px; }
+  .recentes li, .pastas li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linha); }
+  .recentes ul, .pastas ul, .aviso ul { list-style: none; margin: 0; padding: 0; }
+  .recentes li span:first-child, .pastas li span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fraco { color: var(--tinta2); }
+  .pastas { width: min(520px, 100%); text-align: left; }
+  .aviso { width: min(520px, 100%); text-align: left; background: var(--alerta-suave); color: var(--alerta); border-radius: 10px; padding: 10px 14px; }
+  .aviso li { overflow-wrap: anywhere; }
+
+  /* proposta */
+  header.topo { padding: 16px 20px 10px; display: flex; align-items: baseline; gap: 12px; }
+  header.topo h1 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  header.topo span { color: var(--tinta2); }
+  .rolagem { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 20px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); padding: 12px 14px; transition: border-color .12s, transform .25s, opacity .25s; }
+  .cartao.alvo { border-color: var(--marca); background: var(--marca-suave); }
+  .cartao.vazio { opacity: .55; }
+  .cab { display: flex; align-items: center; gap: 10px; }
+  .cab svg { width: 30px; height: 30px; flex: none; color: var(--marca); }
+  .cab .pasta { flex: 1; min-width: 0; border: 1px solid transparent; background: none; border-radius: 6px; padding: 3px 5px; margin-left: -5px; font-weight: 600; font-size: 14px; -webkit-user-select: text; user-select: text; cursor: text; }
+  .cab .pasta:hover { border-color: var(--linha); }
+  .cab .conta { color: var(--tinta2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .motivo { color: var(--tinta2); margin: 4px 0 6px 40px; }
+  .abrir { margin-left: 34px; }
+  .arquivos { list-style: none; margin: 6px 0 0; padding: 0; border-top: 1px solid var(--linha); max-height: 240px; overflow: auto; }
+  .arquivos li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--linha); }
+  .arquivos li:last-child { border-bottom: 0; }
+  .arquivos li.fora .nome { text-decoration: line-through; color: var(--tinta2); }
+  .arquivos .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; }
+  .arquivos .tam { color: var(--tinta2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .arquivos .tag { color: var(--alerta); font-size: 11px; white-space: nowrap; }
+  .arquivos select { max-width: 26px; border: 1px solid var(--linha); border-radius: 6px; background: var(--cartao); height: 22px; padding: 0 2px; }
+  .fantasma { position: fixed; z-index: 9; pointer-events: none; background: var(--marca); color: var(--marca-tinta); padding: 4px 10px; border-radius: 7px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: var(--sombra); }
+  body.arrastando, body.arrastando * { cursor: grabbing !important; }
+
+  .secao { margin-top: 18px; }
+  .secao h2 { font-size: 13px; font-weight: 650; margin: 0 0 2px; }
+  .secao > p { margin: 0 0 8px; color: var(--tinta2); }
+  .atencao { background: var(--alerta-suave); border-radius: 12px; padding: 12px 14px; }
+  .atencao h2 { color: var(--alerta); }
+  .atencao ul, .mexidos ul { list-style: none; margin: 0; padding: 0; }
+  .atencao li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--alerta) 22%, transparent); align-items: flex-start; }
+  .atencao label { display: flex; gap: 10px; flex: 1; min-width: 0; align-items: flex-start; }
+  .atencao input { margin-top: 2px; }
+  .atencao .txt { flex: 1; min-width: 0; }
+  .atencao .txt b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mexidos li { padding: 3px 0; color: var(--tinta2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  footer.rodape { border-top: 1px solid var(--linha); background: var(--cartao); padding: 10px 20px; display: flex; align-items: center; gap: 10px; }
+  footer.rodape .onde { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--tinta2); }
+  footer.rodape .onde b { color: var(--tinta); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ao confirmar: os arquivos entram na pasta */
+  @media (prefers-reduced-motion: no-preference) {
+    .guardando .cartao .arquivos, .guardando .cartao .motivo, .guardando .cartao .abrir { transition: opacity .28s; opacity: 0; }
+    .guardando .cartao .cab svg { animation: receber .5s ease-out; }
+    @keyframes receber { 40% { transform: scale(1.18) translateY(-2px); } 100% { transform: none; } }
+  }
+</style>
+</head>
+<body>
+
+<svg hidden>
+  <defs>
+    <symbol id="i-pasta" viewBox="0 0 32 32"><path d="M4 9a3 3 0 0 1 3-3h6l3 3h9a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="currentColor" opacity=".22"/><path d="M4 13h24v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="currentColor"/></symbol>
+    <symbol id="i-boleto" viewBox="0 0 32 32"><rect x="6" y="4" width="20" height="24" rx="3" fill="currentColor" opacity=".22"/><path d="M10 19v5m2.5-5v5m3-5v5m2-5v5m3.500-5v5" stroke="currentColor" stroke-width="1.6"/><path d="M10 10h12M10 14h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-comprovante" viewBox="0 0 32 32"><path d="M7 4h18v24l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="currentColor" opacity=".22"/><path d="m11 15 3.5 3.500L21 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-nota" viewBox="0 0 32 32"><rect x="6" y="4" width="20" height="24" rx="3" fill="currentColor" opacity=".22"/><circle cx="20" cy="20" r="4.500" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 10h12M10 14h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-conversa" viewBox="0 0 32 32"><rect x="5" y="5" width="18" height="18" rx="3" fill="currentColor" opacity=".22"/><path d="M13 14a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-2v4l-4.500-4H16a3 3 0 0 1-3-3z" fill="currentColor"/></symbol>
+    <symbol id="i-print" viewBox="0 0 32 32"><rect x="7" y="8" width="18" height="16" rx="2" fill="currentColor" opacity=".22"/><path d="M4 10V6a2 2 0 0 1 2-2h4M22 4h4a2 2 0 0 1 2 2v4M28 22v4a2 2 0 0 1-2 2h-4M10 28H6a2 2 0 0 1-2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-imagem" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="3" fill="currentColor" opacity=".22"/><circle cx="11" cy="13" r="2.500" fill="currentColor"/><path d="m4 23 7-6 5 4 4-3 8 6v-1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="currentColor"/></symbol>
+    <symbol id="i-video" viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="18" rx="3" fill="currentColor" opacity=".22"/><path d="m13 11.500 8 4.500-8 4.500z" fill="currentColor"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="11" fill="currentColor" opacity=".22"/><path d="M11 13v6m3.500-9v12m3.500-10v8m3.500-5v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-planilha" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="currentColor" opacity=".22"/><path d="M5 12h22M5 19h22M13 5v22" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-documento" viewBox="0 0 32 32"><path d="M8 4h11l6 6v15a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="currentColor" opacity=".22" transform="translate(1)"/><path d="M11 15h10M11 19h10M11 23h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-caixa" viewBox="0 0 32 32"><path d="M5 11h22v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="currentColor" opacity=".22"/><path d="M4 7a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4z" fill="currentColor"/><path d="M13 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-outros" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="5" fill="currentColor" opacity=".22"/><circle cx="11" cy="16" r="1.800" fill="currentColor"/><circle cx="16" cy="16" r="1.800" fill="currentColor"/><circle cx="21" cy="16" r="1.800" fill="currentColor"/></symbol>
+    <symbol id="i-bandeja" viewBox="0 0 54 54"><path d="M9 30 15 12h24l6 18v9a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="currentColor" opacity=".2"/><path d="M9 30h11a7 7 0 0 0 14 0h11v9a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- vazio -->
+<section class="tela" id="t-vazio" hidden>
+  <div class="centro">
+    <div class="soltar" id="soltar">
+      <svg aria-hidden="true"><use href="#i-bandeja"/></svg>
+      <h1>Solte aqui os arquivos para organizar</h1>
+      <p>Ou, no Finder, selecione os arquivos, clique com o botão direito e escolha Organizar…</p>
+      <div class="linha-botoes">
+        <button class="principal" id="b-downloads">Organizar a pasta Downloads</button>
+        <button id="b-escolher">Escolher arquivos…</button>
+      </div>
+    </div>
+    <p>Você vê a proposta antes de qualquer arquivo sair do lugar, e pode desfazer depois.</p>
+    <div class="recentes" id="recentes" hidden>
+      <h2>Organizações recentes</h2>
+      <ul id="lista-recentes"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- analisando / movendo -->
+<section class="tela" id="t-andamento" hidden>
+  <div class="centro" role="status" aria-live="polite">
+    <h1 id="and-titulo">Analisando…</h1>
+    <div class="barra"><i id="and-barra"></i></div>
+    <p id="and-detalhe"></p>
+  </div>
+</section>
+
+<!-- proposta -->
+<section class="tela" id="t-proposta" hidden>
+  <header class="topo"><h1>Proposta</h1><span id="resumo"></span></header>
+  <div class="rolagem">
+    <div class="grade" id="grade"></div>
+    <div class="secao atencao" id="sec-atencao" hidden>
+      <h2>Atenção: sugestões para a lixeira</h2>
+      <p>Nada daqui sai do lugar se você não marcar. O que for marcado vai para a Lixeira do Mac, de onde dá para recuperar.</p>
+      <ul id="lista-atencao"></ul>
+    </div>
+    <div class="secao mexidos" id="sec-mexidos" hidden>
+      <h2 id="mexidos-titulo"></h2>
+      <ul id="lista-mexidos"></ul>
+    </div>
+  </div>
+  <footer class="rodape">
+    <div class="onde"><span>Criar as pastas em:</span><b id="onde"></b><button class="liso" id="b-base">Escolher outra pasta…</button><button class="liso" id="b-base-volta" hidden>Voltar ao padrão</button></div>
+    <button id="b-cancelar">Cancelar</button>
+    <button class="principal" id="b-organizar">Organizar</button>
+  </footer>
+</section>
+
+<!-- resultado -->
+<section class="tela" id="t-resultado" hidden>
+  <div class="centro">
+    <svg aria-hidden="true" width="54" height="54" style="color:var(--marca)"><use href="#i-pasta"/></svg>
+    <h1 id="res-titulo"></h1>
+    <p id="res-detalhe"></p>
+    <div class="pastas" id="res-pastas"><ul id="lista-pastas"></ul></div>
+    <div class="aviso" id="res-aviso" hidden><b id="res-aviso-titulo"></b><ul id="res-aviso-lista"></ul></div>
+    <div class="linha-botoes">
+      <button id="b-desfazer">Desfazer</button>
+      <button id="b-mais">Organizar outros arquivos</button>
+      <button class="principal" id="b-fechar">Concluir</button>
+    </div>
+    <p class="fraco" id="res-dica">Para desfazer depois, abra o Organizador: fica em Organizações recentes.</p>
+  </div>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const nativo = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app);
+function mandar(msg) { if (nativo) window.webkit.messageHandlers.app.postMessage(JSON.stringify(msg)); else simular(msg); }
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const svg = nome => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('aria-hidden', 'true');
+  const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + nome); s.appendChild(u); return s; };
+const ICONES = { boleto: 'boleto', comprovante: 'comprovante', nota: 'nota', conversa: 'conversa', print: 'print', imagem: 'imagem', video: 'video',
+                 audio: 'audio', planilha: 'planilha', documento: 'documento', caixa: 'caixa', outros: 'outros', lixeira: 'caixa' };
+function tamanho(b) {
+  if (!(b > 0)) return '0 KB';
+  const u = ['bytes', 'KB', 'MB', 'GB', 'TB']; let i = 0;
+  while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
+  return (i < 2 ? Math.max(1, Math.round(b)) : b.toFixed(1).replace('.', ',')) + ' ' + u[i];
+}
+const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+function tela(nome) { ['vazio', 'andamento', 'proposta', 'resultado'].forEach(t => { $('t-' + t).hidden = t !== nome; }); fase = nome; }
+
+let fase = '', S = null, ultimo = null;
+
+// ───────── vazio ─────────
+function mostrarVazio(d) {
+  tela('vazio');
+  const l = $('lista-recentes'); l.textContent = '';
+  const h = (d && d.historico) || [];
+  $('recentes').hidden = !h.length;
+  h.forEach(r => {
+    const li = el('li');
+    li.appendChild(el('span', '', r.quando + ' · ' + plural(r.n, 'arquivo', 'arquivos') + (r.onde ? ' em ' + r.onde : '')));
+    if (r.desfeito) li.appendChild(el('span', 'fraco', 'desfeita'));
+    else { const b = el('button', 'liso', 'Desfazer'); b.onclick = () => mandar({ t: 'desfazer', id: r.id }); li.appendChild(b); }
+    l.appendChild(li);
+  });
+}
+
+// ───────── andamento ─────────
+function mostrarAndamento(titulo, feito, total, detalhe) {
+  tela('andamento');
+  $('and-titulo').textContent = titulo;
+  $('and-barra').style.width = (total ? Math.round(100 * feito / total) : 0) + '%';
+  $('and-detalhe').textContent = detalhe || '';
+}
+
+// ───────── proposta ─────────
+function mostrarProposta(p) {
+  S = { itens: p.itens, grupos: p.grupos.map(g => Object.assign({ aberto: false }, g, { itens: g.itens.slice() })),
+        atencao: p.atencao.map(a => Object.assign({ marcado: false }, a)), ignorados: p.ignorados, fora: {},
+        base: p.base || null, ondePadrao: p.onde, auto: p.auto };
+  tela('proposta');
+  desenhar();
+  if (S.auto) setTimeout(() => $('b-organizar').click(), 50);
+}
+const item = i => S.itens[i];
+function contagem() {
+  let n = 0, bytes = 0;
+  const soma = i => { n++; bytes += item(i).tamanho || 0; };
+  S.grupos.forEach(g => g.itens.forEach(i => { if (!S.fora[i]) soma(i); }));
+  S.atencao.forEach(a => { if (a.marcado || a.grupo) soma(a.i); });
+  return { n, bytes };
+}
+function desenhar() {
+  const c = contagem(), gruposCheios = S.grupos.filter(g => g.itens.some(i => !S.fora[i])).length;
+  $('resumo').textContent = plural(c.n, 'arquivo', 'arquivos') + ' · ' + plural(gruposCheios, 'grupo', 'grupos') + ' · ' + tamanho(c.bytes);
+  $('b-organizar').disabled = c.n === 0;
+  $('onde').textContent = S.base ? S.base.mostra : S.ondePadrao;
+  $('b-base-volta').hidden = !S.base;
+
+  const grade = $('grade'); grade.textContent = '';
+  S.grupos.forEach((g, gi) => grade.appendChild(cartao(g, gi)));
+
+  const la = $('lista-atencao'); la.textContent = '';
+  $('sec-atencao').hidden = !S.atencao.length;
+  S.atencao.forEach(a => {
+    const li = el('li'), lab = el('label'), cx = el('input'), txt = el('div', 'txt');
+    cx.type = 'checkbox'; cx.checked = a.marcado;
+    cx.onchange = () => { a.marcado = cx.checked; desenhar(); };
+    txt.appendChild(el('b', '', item(a.i).nome)); txt.lastChild.title = item(a.i).nome;
+    txt.appendChild(el('span', '', a.motivo + (a.original ? ' (' + a.original + ')' : '') + '. '));
+    txt.appendChild(el('span', 'fraco', a.marcado ? 'Vai para a Lixeira.' : (a.grupo ? 'Sem marcar, vai para ' + a.grupo.destino + '.' : 'Sem marcar, fica onde está.')));
+    lab.appendChild(cx); lab.appendChild(txt); li.appendChild(lab); li.appendChild(el('span', 'fraco', tamanho(item(a.i).tamanho)));
+    la.appendChild(li);
+  });
+
+  const lm = $('lista-mexidos'); lm.textContent = '';
+  $('sec-mexidos').hidden = !S.ignorados.length;
+  $('mexidos-titulo').textContent = plural(S.ignorados.length, 'item não será mexido', 'itens não serão mexidos');
+  S.ignorados.forEach(x => lm.appendChild(el('li', '', item(x.i).nome + ' — ' + x.porque)));
+}
+function cartao(g, gi) {
+  const ativos = g.itens.filter(i => !S.fora[i]);
+  const c = el('article', 'cartao' + (ativos.length ? '' : ' vazio')); c.dataset.grupo = gi;
+  const cab = el('div', 'cab'); cab.appendChild(svg(ICONES[g.icone] || 'outros'));
+  const pasta = el('input', 'pasta'); pasta.value = g.destino; pasta.setAttribute('aria-label', 'Pasta de destino do grupo ' + g.nome);
+  pasta.spellcheck = false;
+  pasta.onchange = () => { g.destino = pasta.value.trim() || g.nome; desenhar(); };
+  pasta.onkeydown = e => { if (e.key === 'Enter') pasta.blur(); };
+  cab.appendChild(pasta);
+  cab.appendChild(el('span', 'conta', plural(ativos.length, 'arquivo', 'arquivos')));
+  c.appendChild(cab);
+  c.appendChild(el('div', 'motivo', g.motivo));
+  const abrir = el('button', 'liso abrir', g.aberto ? 'Ocultar arquivos' : 'Ver arquivos');
+  abrir.setAttribute('aria-expanded', g.aberto);
+  abrir.onclick = () => { g.aberto = !g.aberto; desenhar(); };
+  c.appendChild(abrir);
+  if (g.aberto) {
+    const ul = el('ul', 'arquivos');
+    g.itens.forEach(i => ul.appendChild(linha(i, gi)));
+    c.appendChild(ul);
+  }
+  return c;
+}
+function linha(i, gi) {
+  const it = item(i), li = el('li', S.fora[i] ? 'fora' : '');
+  const cx = el('input'); cx.type = 'checkbox'; cx.checked = !S.fora[i]; cx.setAttribute('aria-label', 'Mover ' + it.nome);
+  cx.onchange = () => { if (cx.checked) delete S.fora[i]; else S.fora[i] = true; desenhar(); };
+  const nome = el('span', 'nome', it.nome); nome.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
+  nome.onpointerdown = e => iniciarArrasto(e, i, gi);
+  li.appendChild(cx); li.appendChild(nome);
+  if (it.renomeia && S.grupos[gi].destino === it.destinoPadrao && !S.base) li.appendChild(el('span', 'tag', 'ganha outro nome'));
+  li.appendChild(el('span', 'tam', tamanho(it.tamanho)));
+  const sel = el('select'); sel.setAttribute('aria-label', 'Mover ' + it.nome + ' para outro grupo'); sel.title = 'Mover para…';
+  sel.appendChild(new Option('⋯', ''));
+  S.grupos.forEach((g, k) => { if (k !== gi) sel.appendChild(new Option('Mover para ' + g.destino, k)); });
+  sel.onchange = () => { if (sel.value !== '') trocar(i, gi, +sel.value); };
+  li.appendChild(sel);
+  return li;
+}
+function trocar(i, de, para) {
+  S.grupos[de].itens = S.grupos[de].itens.filter(x => x !== i);
+  S.grupos[para].itens.push(i); S.grupos[para].aberto = true;
+  desenhar();
+}
+
+// arrastar um arquivo de um cartão para outro (com o ponteiro, sem o arrasto do sistema)
+let arrasto = null;
+function iniciarArrasto(e, i, gi) {
+  if (e.button !== 0) return;
+  arrasto = { i, gi, x: e.clientX, y: e.clientY, fantasma: null, alvo: null };
+}
+document.addEventListener('pointermove', e => {
+  if (!arrasto) return;
+  if (!arrasto.fantasma) {
+    if (Math.abs(e.clientX - arrasto.x) + Math.abs(e.clientY - arrasto.y) < 6) return;
+    arrasto.fantasma = el('div', 'fantasma', item(arrasto.i).nome);
+    document.body.appendChild(arrasto.fantasma); document.body.classList.add('arrastando');
+  }
+  arrasto.fantasma.style.left = (e.clientX + 10) + 'px'; arrasto.fantasma.style.top = (e.clientY + 8) + 'px';
+  const sob = document.elementFromPoint(e.clientX, e.clientY), c = sob && sob.closest('.cartao');
+  document.querySelectorAll('.cartao.alvo').forEach(x => x.classList.remove('alvo'));
+  arrasto.alvo = c && +c.dataset.grupo !== arrasto.gi ? +c.dataset.grupo : null;
+  if (arrasto.alvo !== null) c.classList.add('alvo');
+});
+function soltarArrasto() {
+  if (!arrasto) return;
+  const a = arrasto; arrasto = null;
+  if (a.fantasma) a.fantasma.remove();
+  document.body.classList.remove('arrastando');
+  if (a.alvo !== null) trocar(a.i, a.gi, a.alvo); else document.querySelectorAll('.cartao.alvo').forEach(x => x.classList.remove('alvo'));
+}
+document.addEventListener('pointerup', soltarArrasto);
+document.addEventListener('pointercancel', soltarArrasto);
+
+function plano() {
+  const porDestino = {}, ordem = [];
+  const poe = (destino, caminho) => { if (!porDestino[destino]) { porDestino[destino] = []; ordem.push(destino); } porDestino[destino].push(caminho); };
+  S.grupos.forEach(g => g.itens.forEach(i => { if (!S.fora[i]) poe(g.destino, item(i).caminho); }));
+  const lixeira = [];
+  S.atencao.forEach(a => { if (a.marcado) lixeira.push(item(a.i).caminho); else if (a.grupo) poe(a.grupo.destino, item(a.i).caminho); });
+  return { base: S.base ? S.base.caminho : null, grupos: ordem.map(d => ({ destino: d, caminhos: porDestino[d] })), lixeira };
+}
+$('b-organizar').onclick = () => {
+  if ($('b-organizar').disabled) return;
+  const p = plano();
+  $('b-organizar').disabled = true;
+  $('t-proposta').classList.add('guardando');
+  const semMovimento = S.auto || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => { $('t-proposta').classList.remove('guardando'); mandar({ t: 'organizar', plano: p }); }, semMovimento ? 0 : 520);
+};
+$('b-cancelar').onclick = () => mandar({ t: 'cancelar' });
+$('b-base').onclick = () => mandar({ t: 'escolherBase' });
+$('b-base-volta').onclick = () => { S.base = null; desenhar(); };
+
+// ───────── resultado ─────────
+function mostrarResultado(r) {
+  ultimo = r; tela('resultado');
+  const partes = [];
+  if (r.movidos) partes.push(plural(r.movidos, 'arquivo organizado', 'arquivos organizados'));
+  if (r.lixeira) partes.push(plural(r.lixeira, 'arquivo', 'arquivos') + ' na Lixeira (' + tamanho(r.bytesLixeira) + ')');
+  $('res-titulo').textContent = partes.length ? partes.join(', ') : 'Nada foi movido';
+  $('res-detalhe').textContent = r.movidos || r.lixeira ? 'Tudo no lugar.' : 'Os arquivos já estavam nas pastas certas, ou nenhum estava marcado.';
+  const l = $('lista-pastas'); l.textContent = '';
+  (r.pastas || []).forEach(p => {
+    const li = el('li'); li.appendChild(el('span', '', p.destino)); li.appendChild(el('span', 'fraco', plural(p.n, 'arquivo', 'arquivos')));
+    const b = el('button', 'liso', 'Mostrar no Finder'); b.onclick = () => mandar({ t: 'mostrar', caminho: p.caminho }); li.appendChild(b);
+    l.appendChild(li);
+  });
+  $('res-pastas').hidden = !(r.pastas || []).length;
+  aviso(r.falhas && r.falhas.length ? 'Não deu para mover:' : '', (r.falhas || []).map(f => f.nome + ' — ' + f.erro)
+    .concat((r.naoMovidos || []).map(n => n + ' — ficou onde estava')));
+  $('b-desfazer').hidden = !(r.movidos || r.lixeira); $('b-desfazer').disabled = false;
+  $('res-dica').hidden = $('b-desfazer').hidden;
+}
+function aviso(titulo, linhas) {
+  $('res-aviso').hidden = !titulo;
+  $('res-aviso-titulo').textContent = titulo;
+  const l = $('res-aviso-lista'); l.textContent = '';
+  linhas.forEach(t => l.appendChild(el('li', '', t)));
+}
+function mostrarDesfeito(d) {
+  tela('resultado');
+  $('res-titulo').textContent = d.voltaram ? plural(d.voltaram, 'arquivo voltou', 'arquivos voltaram') + ' para o lugar' : 'Nada para desfazer';
+  $('res-detalhe').textContent = d.renomeados && d.renomeados.length
+    ? 'O lugar original de ' + plural(d.renomeados.length, 'arquivo', 'arquivos') + ' já estava ocupado; voltou com outro nome: ' + d.renomeados.join(', ') + '.' : '';
+  $('res-pastas').hidden = true; $('b-desfazer').hidden = true; $('res-dica').hidden = true;
+  const naoAchou = (d.naoEncontrados || []).map(n => n + ' — não está mais onde o Organizador deixou')
+    .concat((d.falhas || []).map(f => f.nome + ' — ' + f.erro));
+  aviso(naoAchou.length ? 'Não voltaram:' : '', naoAchou);
+}
+function desfazerUltimo() {
+  if (fase !== 'resultado' || !ultimo || $('b-desfazer').hidden || $('b-desfazer').disabled) return;
+  $('b-desfazer').disabled = true; mandar({ t: 'desfazer', id: ultimo.id });
+}
+$('b-desfazer').onclick = desfazerUltimo;
+$('b-mais').onclick = () => mandar({ t: 'inicio' });
+$('b-fechar').onclick = () => mandar({ t: 'fechar' });
+$('b-downloads').onclick = () => mandar({ t: 'downloads' });
+$('b-escolher').onclick = () => mandar({ t: 'escolher' });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && fase === 'proposta' && !arrasto && document.activeElement.tagName !== 'INPUT') mandar({ t: 'cancelar' });
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && fase === 'resultado') { e.preventDefault(); desfazerUltimo(); }
+});
+
+// ───────── mensagens do aplicativo ─────────
+function receber(m) {
+  switch (m.t) {
+    case 'vazio': mostrarVazio(m); break;
+    case 'analisando': mostrarAndamento('Analisando ' + plural(m.total, 'arquivo', 'arquivos') + '…', m.feito, m.total, m.total > 40 ? m.feito + ' de ' + m.total : ''); break;
+    case 'proposta': mostrarProposta(m); break;
+    case 'movendo': mostrarAndamento('Organizando…', m.feito, m.total, m.feito + ' de ' + m.total); break;
+    case 'resultado': mostrarResultado(m); break;
+    case 'desfeito': mostrarDesfeito(m); break;
+    case 'base': if (S) { S.base = { caminho: m.caminho, mostra: m.mostra }; desenhar(); } break;
+    case 'sobre': $('soltar').classList.toggle('sobre', !!m.sim); break;
+    case 'atalhoDesfazer': desfazerUltimo(); break;
+    case 'erro': tela('resultado'); $('res-titulo').textContent = m.titulo || 'Não deu certo'; $('res-detalhe').textContent = m.msg || '';
+                 $('res-pastas').hidden = true; $('b-desfazer').hidden = true; $('res-dica').hidden = true; aviso('', []); break;
+  }
+}
+
+// ───────── fora do aplicativo: dados de exemplo, para conferir o visual num navegador ─────────
+function exemplo() {
+  const nomes = [['Boleto condomínio novembro.pdf', 184e3], ['fatura-energia-11-2026.pdf', 96e3], ['2a-via-internet.pdf', 71e3],
+    ['Comprovante Pix 27-11.pdf', 42e3], ['comprovante_transferencia.pdf', 39e3], ['NFe 35261112345678000195.pdf', 120e3],
+    ['WhatsApp Image 2026-11-20 at 18.02.11.jpeg', 240e3], ['WhatsApp Image 2026-11-21 at 09.15.40.jpeg', 310e3], ['WhatsApp Video 2026-11-22.mp4', 8.4e6],
+    ['Captura de Tela 2026-11-25 às 10.31.02.png', 1.1e6], ['Captura de Tela 2026-11-26 às 16.12.44.png', 900e3], ['viagem-serra.mov', 412e6],
+    ['Contrato de locação assinado.pdf', 2.2e6], ['Currículo 2026 versão final revisada de verdade agora vai.docx', 88e3], ['orçamento reforma.xlsx', 51e3],
+    ['Figma-125.1.5-arm64.dmg', 148e6], ['Contrato de locação assinado (1).pdf', 2.2e6], ['Pasta de trabalho', 0], ['filme.mkv.crdownload', 700e6], ['backup.sql', 9.3e6]];
+  const itens = nomes.map((n, i) => ({ i, nome: n[0], caminho: '/Users/voce/Downloads/' + n[0], tamanho: n[1], pasta: '~/Downloads', renomeia: i === 12, destinoPadrao: 'Documentos' }));
+  const g = (id, nome, destino, icone, motivo, its) => ({ id, nome, destino, icone, motivo, itens: its });
+  return { t: 'proposta', itens, onde: '~/Downloads', base: null,
+    grupos: [g('boleto', 'Boletos', 'Financeiro/Boletos', 'boleto', 'Contém linha digitável de boleto', [0, 1, 2]),
+      g('comprovante', 'Comprovantes', 'Financeiro/Comprovantes', 'comprovante', 'O nome contém "comprovante"', [3, 4]),
+      g('nota', 'Notas fiscais', 'Notas fiscais', 'nota', 'Contém chave de acesso de nota fiscal', [5]),
+      g('whatsapp', 'WhatsApp', 'WhatsApp', 'conversa', 'Veio do WhatsApp', [6, 7, 8]),
+      g('print', 'Prints', 'Prints', 'print', 'Captura de tela do macOS', [9, 10]),
+      g('videos', 'Vídeos', 'Vídeos', 'video', 'Tipo de arquivo', [11]),
+      g('documentos', 'Documentos', 'Documentos', 'documento', 'Tipo de arquivo', [12, 13]),
+      g('planilhas', 'Planilhas', 'Planilhas', 'planilha', 'Tipo de arquivo', [14]),
+      g('outros', 'Outros', 'Outros', 'outros', 'Não se encaixou em nenhum grupo', [19])],
+    atencao: [{ i: 15, tipo: 'instalador_usado', motivo: 'Parece o instalador do Figma, que já está em Aplicativos', grupo: { destino: 'Instaladores' } },
+      { i: 16, tipo: 'duplicado', motivo: 'Conteúdo idêntico ao de outro arquivo selecionado', original: 'Contrato de locação assinado.pdf', grupo: { destino: 'Documentos' } }],
+    ignorados: [{ i: 17, porque: 'pastas e apps não são movidos' }, { i: 18, porque: 'ainda está sendo baixado' }] };
+}
+function simular(msg) {
+  const historico = [{ id: '1', quando: 'hoje, 10:42', n: 38, onde: '~/Downloads' }, { id: '2', quando: '21 de nov.', n: 12, onde: '~/Desktop', desfeito: true }];
+  if (msg.t === 'organizar') {
+    const n = msg.plano.grupos.reduce((s, g) => s + g.caminhos.length, 0);
+    receber({ t: 'resultado', id: 'x', movidos: n, lixeira: msg.plano.lixeira.length, bytesLixeira: 148e6,
+      pastas: msg.plano.grupos.map(g => ({ destino: g.destino, n: g.caminhos.length, caminho: '' })), falhas: [], naoMovidos: [] });
+  } else if (msg.t === 'desfazer') receber({ t: 'desfeito', voltaram: 18, naoEncontrados: ['backup.sql'], renomeados: ['foto 2.png'] });
+  else if (msg.t === 'escolherBase') receber({ t: 'base', caminho: '/Users/voce/Documents/Organizado', mostra: '~/Documents/Organizado' });
+  else if (msg.t === 'downloads' || msg.t === 'escolher') receber(exemplo());
+  else if (msg.t === 'inicio' || msg.t === 'cancelar' || msg.t === 'fechar') receber({ t: 'vazio', historico });
+}
+if (nativo) mandar({ t: 'pronto' });
+else {
+  const q = new URLSearchParams(location.search).get('estado') || 'proposta';
+  if (q === 'vazio') simular({ t: 'inicio' });
+  else if (q === 'analisando') receber({ t: 'analisando', feito: 120, total: 343 });
+  else { receber(exemplo()); if (q === 'resultado') $('b-organizar').click(); if (q === 'aberto') { S.grupos[0].aberto = S.grupos[6].aberto = true; desenhar(); } }
+}
+</script>
+</body>
+</html>

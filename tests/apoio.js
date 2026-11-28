@@ -1,5 +1,5 @@
 // apoio.js — o mínimo para testar: teste(), igual(), verdade() e o relatório final.
-ObjC.import('Foundation');
+ObjC.import('Foundation'); ObjC.import('stdlib');
 var __falhas = [], __total = 0;
 function teste(nome, fn) {
   __total++;
