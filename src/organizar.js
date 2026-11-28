@@ -301,6 +301,7 @@ function tratar(msg) {
     case 'desfazer': desfazerPorId(String(msg.id)); break;
     case 'mostrar': if (existe(String(msg.caminho))) $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(String(msg.caminho), ''); break;
     case 'fechar': win.close; break;
+    case 'erroPagina': registrarLog('erro na página: ' + msg.msg + ' (linha ' + msg.lin + ', coluna ' + msg.col + ')'); break;
   }
 }
 
