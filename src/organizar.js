@@ -55,6 +55,17 @@ function semRepetir(caminhos) {
   return saida;
 }
 
+// Uma única pasta selecionada quer dizer "organize o que tem dentro dela": entram os arquivos soltos do
+// primeiro nível. Com mais de um item selecionado, as pastas continuam de fora, como sempre.
+function pastaComum(caminho) {
+  const at = $.NSFileManager.defaultManager.attributesOfItemAtPathError(caminho, null);
+  if (at.isNil() || ObjC.unwrap(at.objectForKey('NSFileType')) !== 'NSFileTypeDirectory') return false;
+  return !$.NSWorkspace.sharedWorkspace.isFilePackageAtPath(caminho);          // app e documento em pacote não contam
+}
+function abrirPastaUnica(caminhos) {
+  if (caminhos.length !== 1 || !pastaComum(caminhos[0])) return caminhos;
+  return listarPasta(caminhos[0].replace(/\/+$/, ''));
+}
 function semRepetirTexto(lista) { return lista.filter((x, i) => lista.indexOf(x) === i); }
 
 // ───────── proposta ─────────
@@ -185,7 +196,13 @@ function receberArquivos(caminhos) {
   // com uma análise em andamento ou uma proposta aberta, os novos arquivos se somam (o Finder pode
   // entregar a seleção em mais de uma leva); depois de organizar, E.caminhos volta a ficar vazio
   const base = E.caminhos;
-  iniciarAnalise(semRepetir(base.concat(caminhos)));
+  const pastaSozinha = caminhos.length === 1 && pastaComum(caminhos[0]);
+  const novos = abrirPastaUnica(caminhos);
+  if (pastaSozinha && !novos.length && !base.length) {
+    enviar({ t: 'erro', titulo: 'Não há arquivos soltos nesta pasta', msg: 'O Organizador mexe só nos arquivos que estão direto dentro dela. As subpastas ficam como estão.' });
+    return;
+  }
+  iniciarAnalise(semRepetir(base.concat(novos)));
 }
 function iniciarAnalise(caminhos) {
   pararRelogio();
@@ -324,7 +341,7 @@ function run(argv) {
   // dentro do app, aberto sem arquivos, argv não é uma lista
   const caminhos = Array.isArray(argv) ? argv.map(String) : [];
   if (ambiente('SEM_JANELA')) {                // só imprime a proposta; não move nada
-    return textoDaProposta(montarProposta(analisar(semRepetir(caminhos)), lerRegras()));
+    return textoDaProposta(montarProposta(analisar(semRepetir(abrirPastaUnica(caminhos))), lerRegras()));
   }
   abrirCom(caminhos);
   if (!noApp()) $.NSApplication.sharedApplication.run;     // no app, o laço de eventos já existe

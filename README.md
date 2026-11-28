@@ -25,14 +25,14 @@ Além disso, numa área separada e **desmarcada**, ele sugere para a Lixeira:
 - **duplicados**: arquivos de conteúdo idêntico dentro da seleção (uma cópia sempre fica);
 - **instaladores já usados**: `.dmg` e `.pkg` de apps que já estão em Aplicativos.
 
-Na proposta você pode trocar um arquivo de grupo (arrastando ou pelo menu), renomear a pasta de um grupo, desmarcar arquivos e escolher onde as pastas são criadas. O padrão é criar dentro da pasta onde os arquivos já estão.
+Na proposta você pode trocar um arquivo de grupo (arrastando ou pelo menu), renomear a pasta de um grupo, desmarcar arquivos, ignorar um grupo inteiro e escolher onde as pastas são criadas. O padrão é criar dentro da pasta onde os arquivos já estão.
 
 ## O que ele não faz
 
 - Não move nada sem você confirmar a proposta.
 - Não sobrescreve: se já existe um arquivo com o mesmo nome no destino, o novo entra como "nome 2".
 - Não apaga: o que você marcar para descartar vai para a Lixeira do Mac.
-- Não abre nem move pastas e apps selecionados.
+- Não move pastas nem apps selecionados, e não mexe no que está dentro deles. A exceção é selecionar **uma única pasta**: aí ele organiza os arquivos soltos de dentro dela (as subpastas ficam como estão).
 - Não acessa a internet. A leitura dos PDFs acontece no seu Mac.
 - Não lê PDF escaneado (sem texto); esses são agrupados pelo tipo.
 
