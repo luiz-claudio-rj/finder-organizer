@@ -41,10 +41,16 @@ Arquivo com nome que não diz nada ganha um nome que diz. A proposta mostra o no
 |---|---|
 | `Fatura (1).pdf` | `Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf` |
 | `relatorio.pdf` | `Boleto - Residencial Aurora - venc. 2026-07-20.pdf` |
+| `Fatura_MP_20260810.pdf` | `Fatura Cartão - Mercado Pago - venc. 2026-08-10.pdf` |
+| `NFSe_696420_15.pdf` | `Nota fiscal 15 - Acme - 2026-07-31.pdf` |
+| `download (3).pdf` | `Manual da lavadora LG 11kg.pdf` (o título gravado no PDF) |
 | `Captura de Tela 2026-11-28 às 14.32.10.png` | `Print 2026-11-28 14h32.png` |
 | `WhatsApp Image 2026-11-20 at 10.15.22.jpeg` | `WhatsApp Foto 2026-11-20 10h15.jpeg` |
 
 - Em faturas e boletos, o tipo de conta, a empresa e o vencimento saem do texto do PDF. Sem empresa nem vencimento legíveis, o nome fica como está.
+- Em notas fiscais, o nome leva o número, a data e a empresa. Com várias notas do mesmo emitente na seleção (as que você emitiu), a empresa é o cliente.
+- Outros PDFs de nome genérico usam o título gravado no próprio PDF, quando ele existe e diz alguma coisa.
+- O lápis ao lado de qualquer arquivo deixa escrever um nome à mão.
 - Só muda nome genérico (`Fatura`, `boleto_38291`, `download`, um código, o nome de quem paga). Nome que você mesmo escreveu, como `Contrato aluguel.pdf`, não é tocado.
 - Quem já está na pasta certa e tem nome genérico só troca de nome, sem sair do lugar.
 - O Desfazer devolve o nome antigo.

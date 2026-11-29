@@ -194,7 +194,7 @@ teste('tipo de conta e vencimento escrito', () => {
 });
 teste('nome genérico', () => {
   verdade(nomeGenerico('Fatura (1)')); verdade(nomeGenerico('boleto_38291')); verdade(nomeGenerico('download'));
-  verdade(!nomeGenerico('Fatura aguas do Rio 112026')); verdade(!nomeGenerico('Contrato aluguel')); verdade(!nomeGenerico('Fatura_MP_20260810'));
+  verdade(!nomeGenerico('Fatura aguas do Rio 112026')); verdade(!nomeGenerico('Contrato aluguel')); verdade(nomeGenerico('Fatura_MP_20260810')); verdade(nomeGenerico('2026-08-4a83a050199b925d081dfefe0c7776c5')); verdade(nomeGenerico('NFSe_696420_15'));
   verdade(nomeGenerico('7e21eda9-c943-4391-9f6b-fa29fe2bf366')); verdade(nomeGenerico('fatura internet')); verdade(nomeGenerico('relatorio (2)'));
   verdade(nomeGenerico('JOAO DA SILVA', ' joao da silva – cpf')); verdade(!nomeGenerico('JOAO DA SILVA', ''));
 });
@@ -207,7 +207,7 @@ teste('nome sugerido: não mexe em nome que já cita a empresa, nem fora dos gru
   const conta = dadosDaConta(LUZ, null);
   igual(nomeSugerido({ nome: 'conta ampla agosto.pdf', conta }, 'fatura'), '');
   igual(nomeSugerido({ nome: 'CEEE Equatorial - 06102026.pdf', conta }, 'fatura'), '');
-  igual(nomeSugerido({ nome: 'Fatura (1).pdf', conta }, 'documentos'), '');
+  igual(nomeSugerido({ nome: 'Fatura (1).pdf', conta: { emissor: 'Padaria Estrela', tipo: '', vencimento: null } }, 'documentos'), '');
   igual(nomeSugerido({ nome: 'Fatura (1).pdf' }, 'fatura'), '');
 });
 teste('emissor: casos vistos em contas de verdade', () => {
@@ -238,5 +238,36 @@ teste('nome sugerido: print e WhatsApp', () => {
   igual(nomeSugerido({ nome: 'Screenshot 2026-11-28 at 2.05.10 PM.png' }, 'print'), 'Print 2026-11-28 14h05');
   igual(nomeSugerido({ nome: 'WhatsApp Image 2026-11-20 at 10.15.22.jpeg' }, 'whatsapp'), 'WhatsApp Foto 2026-11-20 10h15');
   igual(nomeSugerido({ nome: 'Contrato aluguel.pdf' }, 'contrato'), '');
+});
+
+const NFSE = 'PREFEITURA DO MUNICÍPIO\nNOTA FISCAL ELETRÔNICA DE SERVIÇOS - NFS-e\nRPS Nº 9 Série 11, emitido em 31/07/2026\nNúmero da Nota\n00000015\nData e Hora de Emissão\n31/07/2026 15:31:34\nPRESTADOR DE SERVIÇOS\nCPF/CNPJ: Inscrição Municipal:\n11.222.333/0001-44 0.069\nNome/Razão Social:\nMARIA SOUZA TECNOLOGIA DA INFORMACAO LTD\nEndereço:\nRUA X\nTOMADOR DE SERVIÇOS\nNome/Razão Social:\nACME SOLUCOES EM TECNOLOGIA LTDA.\n43.564.980/0001-68';
+teste('nota fiscal: número, data, prestador e tomador', () => {
+  igual(dadosDaNota(NFSE), { numero: '15', data: '2026-07-31', prestador: 'Maria Souza', tomador: 'Acme' });
+  igual(dadosDaNota('uma carta qualquer'), null);
+});
+teste('nota fiscal: uma só usa quem emitiu; várias do mesmo emitente usam o cliente', () => {
+  const um = [{ nome: 'NFSe_1.pdf', nota: dadosDaNota(NFSE) }];
+  escolherParteDasNotas(um);
+  igual(nomeSugerido(um[0], 'nota_fiscal_nome'), 'Nota fiscal 15 - Maria Souza - 2026-07-31');
+  const dois = [{ nome: 'NFSe_1.pdf', nota: dadosDaNota(NFSE) }, { nome: 'NFSe_2.pdf', nota: dadosDaNota(NFSE.replace('00000015', '00000016')) }];
+  escolherParteDasNotas(dois);
+  igual(dois.map(f => nomeSugerido(f, 'nota_fiscal')), ['Nota fiscal 15 - Acme - 2026-07-31', 'Nota fiscal 16 - Acme - 2026-07-31']);
+  igual(nomeSugerido({ nome: 'nota da reforma.pdf', nota: dadosDaNota(NFSE) }, 'nota_fiscal'), '');
+});
+teste('fatura de cartão: banco pelo texto e vencimento com o valor no meio', () => {
+  const c = dadosDaConta('Fulano de Tal\nEssa é sua fatura de agosto\nVence em\nR$ 3.918,47\n10/08/2026\nLimite total\nPagamento mínimo\nMercado Pago', null);
+  igual([c.tipo, c.emissor, c.vencimento], ['Fatura Cartão', 'Mercado Pago', Date.UTC(2026, 7, 10)]);
+  igual(nomeSugerido({ nome: 'Fatura_MP_20260810_unlocked.pdf', conta: c }, 'fatura'), 'Fatura Cartão - Mercado Pago - venc. 2026-08-10');
+});
+teste('conta de consumo vale mesmo quando o arquivo caiu em outro grupo', () => {
+  const conta = dadosDaConta(LUZ, null);
+  igual(nomeSugerido({ nome: '2026-08-4a83a050199b925d081dfefe0c7776c5.pdf', conta }, 'nota_fiscal'), 'Fatura Luz - Ampla Energia - venc. 2026-09-04');
+});
+teste('título do PDF: só quando diz mais que o nome do arquivo', () => {
+  igual(nomeSugerido({ nome: 'download (3).pdf', titulo: 'Manual da lavadora LG 11kg' }, 'documentos'), 'Manual da lavadora LG 11kg');
+  igual(nomeSugerido({ nome: 'download.pdf', titulo: 'Microsoft Word - rascunho.docx' }, 'documentos'), '');
+  igual(nomeSugerido({ nome: 'download.pdf', titulo: 'Documento' }, 'documentos'), '');
+  igual(nomeSugerido({ nome: 'manual lavadora.pdf', titulo: 'Manual da lavadora LG 11kg' }, 'documentos'), '');
+  igual(nomeSugerido({ nome: 'doc.pdf', titulo: 'Fatura Enel CE 08/2026' }, 'documentos'), 'Fatura Enel CE 08-2026');
 });
 relatorio();

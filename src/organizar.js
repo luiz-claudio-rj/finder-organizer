@@ -78,6 +78,7 @@ function mesDe(f) {
 }
 const comMes = (g, f) => g.destino + (g.subpasta === 'mes' ? '/' + mesDe(f) : '');
 function montarProposta(fatos, regras) {
+  escolherParteDasNotas(fatos);
   const p = propor(fatos, regras), noLugar = {};
   // quem já está dentro de uma pasta com o nome do destino fica onde está
   p.grupos.forEach(g => {

@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Pastas por assunto, com prévia e desfazer. Tudo no seu Mac. Grátis e de código aberto.">
 <meta name="twitter:image" content="https://organizador.oluiz.dev/og.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Organizador para Mac","operatingSystem":"macOS 13 ou mais novo","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"softwareVersion":"1.2.0","license":"https://opensource.org/licenses/MIT","url":"https://organizador.oluiz.dev/","author":{"@type":"Person","name":"Luiz Claudio","url":"https://oluiz.dev"},"description":"Organiza arquivos em pastas por assunto a partir do botão direito do Finder, com prévia antes de mover e desfazer depois."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Organizador para Mac","operatingSystem":"macOS 13 ou mais novo","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"softwareVersion":"1.3.0","license":"https://opensource.org/licenses/MIT","url":"https://organizador.oluiz.dev/","author":{"@type":"Person","name":"Luiz Claudio","url":"https://oluiz.dev"},"description":"Organiza arquivos em pastas por assunto a partir do botão direito do Finder, com prévia antes de mover e desfazer depois."}
 </script>
 <style>
   :root {
@@ -369,7 +369,7 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
       <details><summary>E se eu não gostar de como ficou?</summary><p>Clique em Desfazer na tela de resultado. Mais tarde, abra o app: as últimas organizações ficam em "Organizações recentes", cada uma com o seu Desfazer. Os arquivos voltam para o lugar de origem, inclusive os que foram para a Lixeira.</p></details>
       <details><summary>Ele mexe nas pastas que eu selecionei junto?</summary><p>Não. Pastas e apps no meio da seleção não são movidos nem abertos. A exceção é selecionar uma única pasta: aí ele organiza os arquivos soltos de dentro dela, e as subpastas continuam intactas.</p></details>
       <details><summary>Como ele sabe que um PDF é boleto?</summary><p>Ele procura a linha digitável no texto do PDF e confere os dígitos verificadores, para um número comprido qualquer não virar boleto. Com a nota fiscal é igual: a chave de acesso precisa ser válida. PDF escaneado, sem texto, é agrupado pelo tipo.</p></details>
-      <details><summary>Ele troca o nome dos arquivos?</summary><p>Só dos que têm nome que não diz nada, como "Fatura (1).pdf" ou "Captura de Tela…". Uma fatura vira, por exemplo, "Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf": o tipo, a empresa e o vencimento saem do texto do PDF. O nome novo aparece na proposta, com o de antes embaixo, e dá para editar, manter o antigo ou desligar a troca. Nome que você mesmo escolheu não é tocado, e o Desfazer devolve o original.</p></details>
+      <details><summary>Ele troca o nome dos arquivos?</summary><p>Só dos que têm nome que não diz nada, como "Fatura (1).pdf", "NFSe_696420_15.pdf" ou "Captura de Tela…". Uma fatura vira, por exemplo, "Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf": o tipo, a empresa e o vencimento saem do texto do PDF. O nome novo aparece na proposta, com o de antes embaixo, e dá para editar, manter o antigo ou desligar a troca. Nome que você mesmo escolheu não é tocado, e o Desfazer devolve o original.</p></details>
       <details><summary>E as faturas que vêm com senha?</summary><p>Sem a senha não dá para ler o PDF, então ele é só agrupado. A janela avisa quantos estão assim e tem um campo para a senha, que costuma ser o começo do CPF. Ela é usada na hora para ler os arquivos e não é guardada. Se quiser, o Organizador também salva uma cópia sem senha e manda o original protegido para a Lixeira.</p></details>
       <details><summary>Posso mudar as regras?</summary><p>Pode. As regras são um arquivo JSON, avaliado em ordem. Copie o padrão para <code>~/Library/Application Support/Organizador/regras.json</code> e ajuste: dá para criar grupos por nome, por domínio de origem, por extensão e por conteúdo.</p></details>
       <details><summary>Ele organiza sozinho, em segundo plano?</summary><p>Ainda não. Nesta versão ele só age quando você pede, e sempre mostra a proposta antes. A organização automática da Downloads está nos planos.</p></details>
@@ -382,7 +382,19 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
     <p class="sub">Quem instalou pelo Homebrew atualiza com <kbd>brew upgrade finder-organizer</kbd>.</p>
     <ol class="versoes" reversed>
       <li>
-        <div><span class="num">1.2.0</span><time datetime="2026-11-29">29 de nov. de 2026</time><span class="atual">versão atual</span></div>
+        <div><span class="num">1.3.0</span><time datetime="2026-11-29">29 de nov. de 2026</time><span class="atual">versão atual</span></div>
+        <div><h3>Nome novo para mais tipos de arquivo</h3>
+          <ul>
+            <li>Nota fiscal ganha número, empresa e data: "NFSe_696420_15.pdf" vira "Nota fiscal 15 - Acme - 2026-07-31.pdf".</li>
+            <li>Fatura de cartão é reconhecida pelo banco: "Fatura Cartão - Mercado Pago - venc. 2026-08-10.pdf".</li>
+            <li>Conta de luz, água ou gás ganha nome mesmo quando cai em outro grupo.</li>
+            <li>PDF de nome genérico usa o título gravado nele, quando existe.</li>
+            <li>Um lápis ao lado de cada arquivo deixa escrever o nome que você quiser.</li>
+            <li>A faixa da senha passou a dizer que é ela que libera os nomes novos.</li>
+          </ul></div>
+      </li>
+      <li>
+        <div><span class="num">1.2.0</span><time datetime="2026-11-29">29 de nov. de 2026</time></div>
         <div><h3>Nomes mais claros e PDF com senha</h3>
           <ul>
             <li>Fatura e boleto com nome genérico ganham o tipo de conta, a empresa e o vencimento, lidos do PDF: "Fatura (1).pdf" vira "Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf".</li>

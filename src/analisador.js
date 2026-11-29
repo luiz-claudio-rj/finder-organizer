@@ -73,6 +73,10 @@ function textoPDF(caminho, estado) {           // estado (opcional) recebe tranc
   try {
     const a = abrirPDF(caminho), d = a.doc;
     if (estado) { estado.trancado = a.trancado; estado.protegido = !!a.senha; }
+    if (estado && d) {                           // título gravado no PDF, quando existe
+      const at = d.documentAttributes, t = at.isNil() ? null : at.objectForKey('Title');
+      if (t && !t.isNil()) estado.titulo = String(ObjC.unwrap(t));
+    }
     if (a.senha) SENHAS.de[caminho] = a.senha;
     if (!d || d.pageCount < 1) return '';
     let s = '';
@@ -151,7 +155,9 @@ function fatoDe(caminho) {
     fato.padroes = { linha_digitavel: ext === 'pdf' && linhaDigitavel(texto), chave_nfe: chaveNFe(texto) };
     // o começo do texto fica só na memória, para as regras por conteúdo; não é gravado nem mostrado
     if (ext === 'pdf') { fato.texto = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000); fato.vencimento = vencimentoBoleto(texto, fato.criado);
-      fato.conta = dadosDaConta(texto, fato.vencimento); }
+      fato.conta = dadosDaConta(texto, fato.vencimento);
+      const nota = dadosDaNota(texto); if (nota) fato.nota = nota;
+      if (estado.titulo) fato.titulo = estado.titulo; }
   }
   return fato;
 }

@@ -107,6 +107,8 @@
   .troca .ext { color: var(--tinta2); padding-left: 2px; }
   .arquivos .antes { flex: 1 1 0; min-width: 0; margin-left: 24px; display: flex; gap: 4px; align-items: baseline; color: var(--tinta2); font-size: 12px; }
   .arquivos .antes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; cursor: grab; }
+  .arquivos .lapis { padding: 0 6px; text-decoration: none; color: var(--tinta2); flex: none; }
+  .arquivos .lapis:hover { color: var(--tinta); }
   .arquivos .antes button, .arquivos .volta { font-size: 12px; padding: 0 5px; flex: none; font-weight: 500; }
   .faixa { background: var(--cartao); border-radius: 20px; box-shadow: var(--sombra); padding: 2px 16px; margin-bottom: 14px; }
   .faixa .lin { display: flex; align-items: center; gap: 10px; padding: 11px 0; flex-wrap: wrap; }
@@ -297,8 +299,8 @@
   <header class="topo"><h1>Veja como vai ficar</h1><span id="resumo"></span></header>
   <div class="rolagem">
     <div class="faixa" id="ajustes" hidden>
-      <div class="lin" id="aj-nomes" hidden><label><input type="checkbox" id="cx-nomes"><div class="txt"><b id="aj-nomes-titulo"></b><span>O nome de antes aparece embaixo de cada um, em Ver arquivos, e dá para editar.</span></div></label></div>
-      <div class="lin" id="aj-senha" hidden><div class="txt"><b id="aj-senha-titulo"></b><span>Com a senha eu leio a empresa e o vencimento e sugiro o nome. Ela não é guardada.</span></div>
+      <div class="lin" id="aj-nomes" hidden><label><input type="checkbox" id="cx-nomes"><div class="txt"><b id="aj-nomes-titulo"></b><span>O nome de antes aparece embaixo de cada um, em Ver arquivos. O lápis ao lado de qualquer arquivo deixa escrever outro nome.</span></div></label></div>
+      <div class="lin" id="aj-senha" hidden><div class="txt"><b id="aj-senha-titulo"></b><span>Com a senha eu leio a empresa e o vencimento e sugiro um nome novo para cada um. Ela não é guardada.</span></div>
         <form id="f-senha"><input type="password" id="senha" placeholder="Senha do PDF" aria-label="Senha dos PDFs protegidos" autocomplete="off"><button id="b-senha">Abrir</button></form>
         <div class="retorno" id="aj-senha-retorno" hidden></div></div>
       <div class="lin" id="aj-abertos" hidden><label><input type="checkbox" id="cx-abertos"><div class="txt"><b id="aj-abertos-titulo"></b><span>O original com senha vai para a Lixeira, e o Desfazer traz de volta.</span></div></label></div>
@@ -424,8 +426,9 @@ const extDe = nome => { const p = nome.lastIndexOf('.'); return p > 0 ? nome.sli
 const semExt = nome => nome.slice(0, nome.length - extDe(nome).length);
 function nomeNovo(i) {
   const it = item(i);
-  if (!S.renomear || !it.novoNome || it.manter) return '';
-  const base = (it.editado !== undefined ? it.editado : semExt(it.novoNome)).trim();
+  // proprio: nome que a pessoa escreveu; vale mesmo com as sugestões desligadas
+  if (!it.proprio && (!S.renomear || !it.novoNome || it.manter)) return '';
+  const base = (it.editado !== undefined ? it.editado : semExt(it.novoNome || it.nome)).trim();
   return base && base !== semExt(it.nome) ? base + extDe(it.nome) : '';
 }
 // Arquivo que já está na pasta certa e entrou só para ganhar nome: sem nome novo, não há o que fazer com ele.
@@ -453,7 +456,7 @@ function desenhar() {
   $('ajustes').hidden = !comNome && !S.trancados && !S.protegidos;
   $('cx-nomes').checked = S.renomear;
   $('aj-nomes-titulo').textContent = S.renomear ? 'Dar um nome mais claro a ' + plural(c.nomes, 'arquivo', 'arquivos') : 'Manter os nomes como estão';
-  $('aj-senha-titulo').textContent = plural(S.trancados, 'PDF tem senha', 'PDFs têm senha') + ' e não ' + (S.trancados === 1 ? 'deu' : 'deram') + ' para ler';
+  $('aj-senha-titulo').textContent = 'Para renomear ' + plural(S.trancados, 'PDF protegido', 'PDFs protegidos') + ', preciso da senha';
   $('aj-senha-retorno').hidden = !S.retornoSenha; $('aj-senha-retorno').textContent = S.retornoSenha;
   $('cx-abertos').checked = S.semSenha;
   $('aj-abertos-titulo').textContent = 'Salvar sem senha ' + plural(S.protegidos, 'PDF que abriu', 'PDFs que abriram');
@@ -520,18 +523,21 @@ function linha(i, gi) {
   const cx = el('input'); cx.type = 'checkbox'; cx.checked = !S.fora[i]; cx.setAttribute('aria-label', 'Mover ' + it.nome);
   cx.onchange = () => { if (cx.checked) delete S.fora[i]; else S.fora[i] = true; desenhar(); };
   let nome;
-  if (S.renomear && it.novoNome && !it.manter) {
+  const sugerido = S.renomear && it.novoNome && !it.manter;
+  if (sugerido || it.proprio) {
     // nome novo em cima, editável; o de antes embaixo, que também serve de alça para arrastar
     nome = el('span', 'nome troca');
     // o nome novo quebra em duas linhas quando é comprido: precisa aparecer inteiro
     const cima = el('div', 'novo'), baixo = el('div', 'antes');
-    const campo = el('span', 'campo', it.editado !== undefined ? it.editado : semExt(it.novoNome));
+    const inicial = it.editado !== undefined ? it.editado : semExt(sugerido ? it.novoNome : it.nome);
+    const campo = el('span', 'campo', inicial);
     campo.contentEditable = 'plaintext-only'; campo.spellcheck = false; campo.setAttribute('role', 'textbox');
     campo.setAttribute('aria-label', 'Nome novo de ' + it.nome); campo.title = 'Clique para mudar o nome';
     campo.onblur = () => {
       const v = campo.textContent.replace(/[\/:\n\r]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (v === (it.editado !== undefined ? it.editado : semExt(it.novoNome))) { campo.textContent = v; return; }
-      if (v) it.editado = v; else { it.manter = true; delete it.editado; }
+      if (v === inicial && !(it.proprio && v === semExt(it.nome))) { campo.textContent = v; return; }
+      // apagar tudo, ou voltar ao nome que o arquivo já tem, é desistir de renomear
+      if (v && v !== semExt(it.nome)) { it.editado = v; it.proprio = true; } else { it.manter = true; it.proprio = false; delete it.editado; }
       desenhar();
     };
     campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); campo.blur(); } };
@@ -539,7 +545,7 @@ function linha(i, gi) {
     const era = el('span', '', 'antes: ' + it.nome + (it.mostraPasta ? '  ' + it.pasta : '')); era.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
     era.onpointerdown = e => iniciarArrasto(e, i, gi);
     const manter = el('button', 'liso', 'manter'); manter.title = 'Não trocar o nome deste arquivo';
-    manter.onclick = () => { it.manter = true; desenhar(); };
+    manter.onclick = () => { it.manter = true; it.proprio = false; delete it.editado; desenhar(); };
     baixo.appendChild(era); baixo.appendChild(manter);
     nome.appendChild(cima); li.classList.add('renomeia'); li.baixo = baixo;
   } else {
@@ -548,11 +554,23 @@ function linha(i, gi) {
     nome.onpointerdown = e => iniciarArrasto(e, i, gi);
   }
   li.appendChild(cx); li.appendChild(nome);
-  if (S.renomear && it.novoNome && it.manter) {
+  if (!sugerido && !it.proprio && !(S.renomear && it.novoNome)) {
+    // qualquer arquivo pode ganhar um nome escrito à mão
+    const lapis = el('button', 'liso lapis', '✎'); lapis.title = 'Renomear este arquivo'; lapis.setAttribute('aria-label', 'Renomear ' + it.nome);
+    lapis.onclick = () => { it.proprio = true; it.editado = semExt(it.nome); S.focar = i; desenhar(); };
+    li.appendChild(lapis);
+  }
+  if (S.focar === i && li.querySelector('.campo')) {
+    const c = li.querySelector('.campo'); delete S.focar;
+    setTimeout(() => { c.focus(); const r = document.createRange(); r.selectNodeContents(c); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }, 0);
+  }
+  if (S.renomear && it.novoNome && it.manter && !it.proprio) {
     const volta = el('button', 'liso volta', 'usar nome sugerido'); volta.title = semExt(it.novoNome);
     volta.onclick = () => { it.manter = false; desenhar(); };
+    const lapis = el('button', 'liso', 'escrever outro'); lapis.title = 'Escrever um nome à mão';
+    lapis.onclick = () => { it.proprio = true; it.editado = semExt(it.nome); S.focar = i; desenhar(); };
     li.classList.add('renomeia'); nome.style.flexBasis = 'calc(100% - 40px)';
-    li.baixo = el('div', 'antes'); li.baixo.appendChild(volta);
+    li.baixo = el('div', 'antes'); li.baixo.appendChild(volta); li.baixo.appendChild(lapis);
   }
   if (li.baixo) li.appendChild(li.baixo);          // segunda linha: o nome de antes; depois dele, o mês e o tamanho
   if (it.trancado) { const t = el('span', 'tag', 'tem senha'); t.title = 'PDF protegido: sem a senha não dá para ler o que é.'; li.appendChild(t); }

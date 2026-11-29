@@ -203,13 +203,13 @@ const APELIDOS = [
   [/saneamento basico do estado de s/, 'Sabesp'], [/energetica de minas gerais|cemig/, 'Cemig'], [/light servicos de eletricidade/, 'Light'],
   [/estadual de aguas e esgotos|cedae/, 'Cedae'], [/saneamento de minas gerais|copasa/, 'Copasa'], [/telefonica brasil/, 'Vivo'],
   [/^claro\b/, 'Claro'], [/^tim\b/, 'TIM'], [/paulista de forca e luz|cpfl/, 'CPFL'], [/saneamento do parana|sanepar/, 'Sanepar'],
-  [/paranaense de energia|copel/, 'Copel'], [/embasa|baiana de aguas/, 'Embasa'], [/estadual de distribuicao eletrica|\bceee\b/, 'CEEE'],
+  [/paranaense de energia|copel/, 'Copel'], [/energetica do ceara/, 'Enel Ceará'], [/embasa|baiana de aguas/, 'Embasa'], [/estadual de distribuicao eletrica|\bceee\b/, 'CEEE'],
   [/gas.*(rio gde|rio grande) (do )?sul|sulgas/, 'Sulgás'], [/naturgy|\bceg\b/, 'Naturgy'], [/gas de sao paulo|comgas/, 'Comgás'],
 ];
 // a partir destas palavras a razão social só descreve o ramo: "Ampla Energia e Serviços" → "Ampla Energia"
 const CORTE = ['+', '-', '–', '—', 'servicos', 'servico', 'telecomunicacoes', 'telecomunicacao', 'telecom', 'distribuidora', 'distribuicao',
                'comercio', 'industria', 'participacoes', 'administradora', 'administracao', 'empreendimentos', 'solucoes', 'tecnologia'];
-const RE_SUFIXO = /[\s,.-]+(ltda\.?|s\.?\s?a\.?|s\/a|eireli|spe|- me|- epp)\s*$/i;
+const RE_SUFIXO = /[\s,.-]+(ltda?\.?|s\.?\s?a\.?|s\/a|eireli|spe|- me|- epp)\s*$/i;
 const RE_DOC = /\s*[-–\/]?\s*(?:cnpj|cpf|\d{2}\.\d{3}\.\d{3}|\*\*\.\*).*$/i;          // do documento em diante não é mais nome
 
 function tituloDe(palavras) {
@@ -295,27 +295,67 @@ function tipoDeConta(textoSemAcento) {
 }
 // "Vencimento 11/05/2026" escrito no texto → milissegundos (UTC), ou null
 function vencimentoEscrito(textoSemAcento) {
-  const m = /vencimento\D{0,40}?(\d{2})\/(\d{2})\/(\d{4})/.exec(textoSemAcento || '');
+  // primeiro a data colada no rótulo; depois, com algum texto no meio ("Vence em R$ 3.918,47 10/08/2026")
+  const m = /vencimento\D{0,40}?(\d{2})\/(\d{2})\/(\d{4})/.exec(textoSemAcento || '')
+    || /(?:vencimento|vence em).{0,40}?(\d{2})\/(\d{2})\/(\d{4})/.exec(textoSemAcento || '');
   if (!m) return null;
   const d = +m[1], mes = +m[2], a = +m[3];
   if (!(d >= 1 && d <= 31 && mes >= 1 && mes <= 12 && a >= 2000 && a <= 2100)) return null;
   return Date.UTC(a, mes - 1, d);
 }
 // O que dá para saber de uma conta pelo texto do PDF (com as quebras de linha).
+// Fatura de cartão não traz razão social no começo: o banco é reconhecido pelo nome escrito no texto.
+const BANCOS = [[/mercado ?pago/, 'Mercado Pago'], [/nubank|nu pagamentos/, 'Nubank'], [/c6 bank|banco c6/, 'C6 Bank'], [/banco inter|bancointer/, 'Inter'],
+                [/picpay/, 'PicPay'], [/will bank/, 'Will Bank'], [/banco pan\b/, 'Banco Pan'], [/porto bank|porto seguro/, 'Porto'], [/santander/, 'Santander'],
+                [/bradesco/, 'Bradesco'], [/itau/, 'Itaú'], [/banco do brasil/, 'Banco do Brasil'], [/caixa economica/, 'Caixa'], [/sicredi/, 'Sicredi'], [/sicoob/, 'Sicoob']];
+function bancoDe(textoSemAcento) { const b = BANCOS.find(x => x[0].test(textoSemAcento || '')); return b ? b[1] : ''; }
 function dadosDaConta(texto, vencimentoDoBoleto) {
-  const plano = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000);
-  return { emissor: emissorDe(texto), tipo: tipoDeConta(plano), vencimento: vencimentoDoBoleto || vencimentoEscrito(plano), pagador: pagadorDe(linhasDe(texto)) };
+  const plano = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000), tipo = tipoDeConta(plano);
+  return { emissor: (tipo === 'Fatura Cartão' && bancoDe(plano)) || emissorDe(texto), tipo, vencimento: vencimentoDoBoleto || vencimentoEscrito(plano), pagador: pagadorDe(linhasDe(texto)) };
 }
+
+// Nota fiscal em PDF: número, data de emissão, quem emitiu (prestador) e para quem (tomador). null se não é nota.
+function dadosDaNota(texto) {
+  const linhas = linhasDe(texto), k = linhas.map(semAcento), plano = k.join(' ');
+  if (!/nota fiscal|nfs-?e\b|danfe/.test(plano)) return null;
+  const n = /numero da (?:nota|nfs-?e)\D{0,25}?(\d{1,15})/.exec(plano) || /\bn[ºo°]\.?\s*:?\s*(\d[\d.]{0,14})\b/.exec(plano);
+  const d = /emissao\D{0,40}?(\d{2})\/(\d{2})\/(\d{4})/.exec(plano) || /emitid[ao] em\D{0,10}(\d{2})\/(\d{2})\/(\d{4})/.exec(plano);
+  // depois do cabeçalho "PRESTADOR…" ou "TOMADOR…", o valor do campo "Nome/Razão Social"
+  const nomeApos = re => {
+    const i = k.findIndex(l => re.test(l));
+    if (i < 0) return '';
+    for (let j = i + 1; j < Math.min(i + 9, linhas.length); j++) {
+      const m = /^(?:nome\s*\/\s*)?(?:raz[aã]o social|nome empresarial|nome)\s*:?\s*(.*)$/i.exec(linhas[j]);
+      if (!m || /^(prestador|tomador|emitente|destinatario)/.test(k[j])) continue;
+      const valor = m[1].trim() || (linhas[j + 1] || '');
+      if (valor && !/^(cpf|cnpj|endere|inscri|munic)/i.test(valor)) return encurtarEmpresa(valor);
+    }
+    return '';
+  };
+  const data = d && +d[2] >= 1 && +d[2] <= 12 && +d[1] >= 1 && +d[1] <= 31 ? d[3] + '-' + d[2] + '-' + d[1] : '';
+  return { numero: n ? String(+n[1].replace(/\D/g, '')) : '', data,
+           prestador: nomeApos(/^(prestador|emitente)\b|identificacao do emitente/) || emissorDe(texto), tomador: nomeApos(/^(tomador|destinatario)\b/) };
+}
+// Várias notas do mesmo emitente na seleção são notas que a própria pessoa emitiu: o que distingue uma da
+// outra é o cliente. Nesse caso o nome usa o tomador; nos outros, quem emitiu.
+function escolherParteDasNotas(fatos) {
+  const vezes = {};
+  fatos.forEach(f => { if (f.nota && f.nota.prestador) vezes[f.nota.prestador] = (vezes[f.nota.prestador] || 0) + 1; });
+  fatos.forEach(f => { if (f.nota) f.nota.parte = (vezes[f.nota.prestador] > 1 && f.nota.tomador) || f.nota.prestador || f.nota.tomador || ''; });
+  return fatos;
+}
+
 
 const GENERICOS = ['fatura', 'faturas', 'boleto', 'boletos', 'conta', 'contas', 'documento', 'document', 'doc', 'download', 'arquivo', 'file',
                    'pdf', 'unlocked', 'desbloqueado', 'via', 'segunda', 'copia', 'copy', 'scan', 'scanned', 'digitalizado', 'untitled',
                    'sem', 'titulo', 'img', 'image', 'imagem', 'novo', 'new', 'final', 'pagamento', 'cobranca', 'carne', 'relatorio', 'processo',
-                   'internet', 'luz', 'energia', 'agua', 'gas', 'condominio', 'telefone', 'cartao', 'mensal', 'mes'];
+                   'internet', 'luz', 'energia', 'agua', 'gas', 'condominio', 'telefone', 'cartao', 'mensal', 'mes',
+                   'nfse', 'nfe', 'nfs', 'danfe', 'nota', 'fiscal', 'rps', 'notas'];
 // Nome que não diz de quem é a conta: "Fatura (1)", "boleto_38291", "download", um código, ou o nome de quem paga.
 function nomeGenerico(base, pagador) {
-  const b = semAcento(base), dono = String(pagador || '').split(/[^a-z]+/);
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(b)) return true;
-  return !b.split(/[^a-z]+/).some(p => p.length >= 2 && !GENERICOS.includes(p) && !CONECTORES.includes(p) && !dono.includes(p));
+  // códigos (um uuid, um hash) não contam como palavra
+  const b = semAcento(base).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]+|[0-9a-f]{12,}/g, ' '), dono = String(pagador || '').split(/[^a-z]+/);
+  return !b.split(/[^a-z]+/).some(p => p.length >= 3 && !GENERICOS.includes(p) && !CONECTORES.includes(p) && !dono.includes(p));
 }
 const dois = n => ('0' + n).slice(-2);
 const hora12 = (h, sufixo) => { h = +h; if (/p/i.test(sufixo || '') && h < 12) h += 12; if (/a/i.test(sufixo || '') && h === 12) h = 0; return dois(h); };
@@ -330,7 +370,7 @@ function nomeSugerido(fato, grupo) {
   } else if ((m = /^whatsapp (image|video|audio|ptt)\s+(\d{4}-\d{2}-\d{2}) at (\d{1,2})\.(\d{2})(?:\.\d{2})?\s*([ap]m)?/i.exec(base))) {
     const que = { image: 'Foto', video: 'Vídeo', audio: 'Áudio', ptt: 'Áudio' }[m[1].toLowerCase()];
     novo = 'WhatsApp ' + que + ' ' + m[2] + ' ' + hora12(m[3], m[5]) + 'h' + m[4];
-  } else if ((grupo === 'boleto' || grupo === 'fatura') && fato.conta) {
+  } else if (fato.conta && (grupo === 'boleto' || grupo === 'fatura' || fato.conta.tipo)) {
     const c = fato.conta;
     // só troca nome que não diz nada; quem já escreveu a empresa ou outra coisa no nome sabia o que queria
     if (!nomeGenerico(base, c.pagador)) return '';
@@ -339,5 +379,17 @@ function nomeSugerido(fato, grupo) {
     novo = [c.tipo || (grupo === 'boleto' ? 'Boleto' : 'Fatura'), c.emissor,
             d ? 'venc. ' + d.getUTCFullYear() + '-' + dois(d.getUTCMonth() + 1) + '-' + dois(d.getUTCDate()) : ''].filter(p => p).join(' - ');
   }
+  if (!novo && fato.nota && /^nota_fiscal/.test(grupo || '') && nomeGenerico(base)) {
+    const n = fato.nota, parte = n.parte || n.prestador || n.tomador;
+    if (parte || (n.numero && n.data)) novo = ['Nota fiscal' + (n.numero ? ' ' + n.numero : ''), parte, n.data].filter(p => p).join(' - ');
+  }
+  // último recurso: o título que o próprio PDF guarda, quando ele diz mais que o nome do arquivo
+  if (!novo && fato.titulo && nomeGenerico(base) && tituloUtil(fato.titulo)) novo = fato.titulo.replace(/[\/\\:]/g, '-').replace(/\s+/g, ' ').trim();
   return novo && novo !== base ? novo : '';
+}
+function tituloUtil(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (t.length < 6 || t.length > 90 || /\.(pdf|docx?|xlsx?|pptx?|indd|ai|psd|tmp)$/i.test(t)) return false;
+  if (/^(microsoft word|untitled|sem t[ií]tulo|document|slide|powerpoint|apresenta)/i.test(t)) return false;
+  return !nomeGenerico(t);
 }
