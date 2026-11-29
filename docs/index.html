@@ -131,6 +131,19 @@
   .faq details[open] summary::after { transform: rotate(45deg); }
   .faq p { color: var(--tinta2); padding: 0 0 20px; max-width: 62ch; }
 
+  /* novidades: uma linha por versão, a mais nova em cima */
+  .versoes { list-style: none; margin: 28px 0 0; padding: 0; max-width: 760px; }
+  .versoes > li { display: grid; grid-template-columns: 160px 1fr; gap: 6px 24px; padding: 22px 0; border-bottom: 1px solid var(--linha); }
+  .versoes > li:first-child { border-top: 1px solid var(--linha); }
+  .versoes .num { font-weight: 750; font-size: 20px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .versoes time { display: block; color: var(--tinta2); font-size: 15px; white-space: nowrap; }
+  .versoes .atual { display: inline-block; margin-top: 8px; background: var(--tinta); color: var(--fundo); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 650; }
+  .versoes h3 { font-size: 18px; }
+  .versoes ul { margin: 8px 0 0; padding-left: 18px; color: var(--tinta2); max-width: 60ch; }
+  .versoes ul li { padding: 2px 0; }
+  .versoes ul li::marker { color: var(--tinta2); }
+  @media (max-width: 560px) { .versoes > li { grid-template-columns: 1fr; } .versoes .atual { margin: 0 0 0 8px; } .versoes time { display: inline; margin-left: 8px; } }
+
   /* apoio */
   .apoie { background: var(--cartao); border-radius: 36px; box-shadow: var(--sombra); padding: clamp(28px, 5vw, 56px); display: flex; gap: clamp(16px, 4vw, 40px); align-items: center; flex-wrap: wrap; }
   .apoie > svg { width: clamp(110px, 16vw, 170px); height: auto; flex: none; }
@@ -268,6 +281,7 @@
 <header class="largo barra">
   <a class="marca" href="#topo" aria-label="Organizador para Mac"><svg data-icone="pasta" aria-hidden="true"></svg>Organizador</a>
   <a class="link some" href="#grupos">Como ele separa</a>
+  <a class="link some" href="#novidades">Novidades</a>
   <a class="link some" href="#perguntas">Perguntas</a>
   <a class="link" href="https://github.com/luiz-claudio-rj/finder-organizer">GitHub</a>
 </header>
@@ -363,6 +377,53 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
     </div>
   </section>
 
+  <section class="largo" id="novidades" aria-labelledby="t-novidades">
+    <h2 id="t-novidades">O que entrou em cada versão</h2>
+    <p class="sub">Quem instalou pelo Homebrew atualiza com <kbd>brew upgrade finder-organizer</kbd>.</p>
+    <ol class="versoes" reversed>
+      <li>
+        <div><span class="num">1.2.0</span><time datetime="2026-11-29">29 de nov. de 2026</time><span class="atual">versão atual</span></div>
+        <div><h3>Nomes mais claros e PDF com senha</h3>
+          <ul>
+            <li>Fatura e boleto com nome genérico ganham o tipo de conta, a empresa e o vencimento, lidos do PDF: "Fatura (1).pdf" vira "Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf".</li>
+            <li>Prints e arquivos do WhatsApp ganham data e hora no nome.</li>
+            <li>O nome novo aparece na proposta com o de antes embaixo. Dá para editar, manter o antigo ou desligar a troca.</li>
+            <li>PDF protegido: você digita a senha na janela e ele é lido na hora. A senha não é guardada.</li>
+            <li>Opção de salvar o PDF sem senha. O original protegido vai para a Lixeira.</li>
+            <li>Arquivo que já está na pasta certa só troca de nome, e o Desfazer devolve o nome antigo.</li>
+          </ul></div>
+      </li>
+      <li>
+        <div><span class="num">1.1.1</span><time datetime="2026-11-28">28 de nov. de 2026</time></div>
+        <div><h3>Boletos antigos por mês</h3>
+          <ul>
+            <li>Boletos que já estavam soltos na pasta de boletos também vão para a subpasta do mês.</li>
+            <li>Organizar de dentro de uma pasta já arrumada não cria as mesmas pastas de novo lá dentro.</li>
+          </ul></div>
+      </li>
+      <li>
+        <div><span class="num">1.1.0</span><time datetime="2026-11-28">28 de nov. de 2026</time></div>
+        <div><h3>Mais grupos e leitura do app de origem</h3>
+          <ul>
+            <li>Grupos novos: faturas, extratos, contratos, currículos e arquivos de código e dados.</li>
+            <li>Boletos separados em uma pasta por mês de vencimento.</li>
+            <li>O app que recebeu o arquivo passa a contar: o que veio do WhatsApp e os prints de outros apps de captura caem no grupo certo mesmo com outro nome.</li>
+          </ul></div>
+      </li>
+      <li>
+        <div><span class="num">1.0.0</span><time datetime="2026-11-28">28 de nov. de 2026</time></div>
+        <div><h3>Primeira versão</h3>
+          <ul>
+            <li>Organizar pelo botão direito no Finder, com a proposta mostrada antes de mover.</li>
+            <li>Boleto e nota fiscal reconhecidos pelo conteúdo do PDF, com os dígitos conferidos.</li>
+            <li>Duplicados e instaladores já usados sugeridos para a Lixeira, sempre desmarcados.</li>
+            <li>Desfazer na hora ou depois, pelas organizações recentes.</li>
+            <li>Selecionar uma única pasta organiza os arquivos soltos de dentro dela.</li>
+          </ul></div>
+      </li>
+    </ol>
+  </section>
+
   <section class="largo" id="apoie" aria-labelledby="t-apoie">
     <div class="apoie">
       <svg data-icone="comprovante" aria-hidden="true"></svg>
@@ -413,6 +474,7 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
 <footer>
   <div class="largo">
     <span>Organizador para Mac, feito por <a href="https://oluiz.dev">Luiz Claudio</a>.</span>
+    <a href="#novidades">Novidades</a>
     <a href="#apoie">Apoiar o projeto</a>
     <a href="https://github.com/luiz-claudio-rj/finder-organizer">Código no GitHub</a>
     <a href="https://github.com/luiz-claudio-rj/finder-organizer/issues">Relatar um problema</a>
