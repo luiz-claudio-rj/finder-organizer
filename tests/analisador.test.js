@@ -106,5 +106,26 @@ teste('listarPasta: primeiro nível, sem ocultos', () => {
   const l = listarPasta(TMP).map(c => c.split('/').pop());
   verdade(l.includes('Makefile') && l.includes('Uma Pasta') && !l.includes('.oculto'));
 });
+
+teste('PDF com senha: fica marcado como trancado e sem texto', () => {
+  SENHAS.tentar = []; SENHAS.de = {};
+  const c = pdfComSenha(TMP + '/Fatura (7).pdf', 'Padaria Estrela Ltda', '1234');
+  const f = fatoDe(c);
+  verdade(f.trancado); verdade(!f.protegido); igual(f.texto, '');
+});
+teste('PDF com senha: abre com a senha digitada, lê a empresa e guarda a senha só na memória', () => {
+  SENHAS.tentar = ['0000', '1234']; SENHAS.de = {};
+  const c = pdfComSenha(TMP + '/Fatura (8).pdf', 'Padaria Estrela Ltda', '1234');
+  const f = fatoDe(c);
+  verdade(!f.trancado); verdade(f.protegido);
+  igual(f.conta.emissor, 'Padaria Estrela');
+  igual(SENHAS.de[c], '1234');
+  verdade(JSON.stringify(f).indexOf('1234') < 0, 'a senha não entra no fato');
+  SENHAS.tentar = []; SENHAS.de = {};
+});
+teste('PDF sem senha não fica marcado', () => {
+  const f = fatoDe(grava('aberta.pdf', pdfCom('Padaria Estrela Ltda')));
+  verdade(!f.trancado); verdade(!f.protegido); igual(f.conta.emissor, 'Padaria Estrela');
+});
 FM.removeItemAtPathError(TMP, null);
 relatorio();

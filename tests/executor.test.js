@@ -155,4 +155,55 @@ teste('histórico: grava, lê do mais novo para o mais antigo e marca o desfeito
   marcarDesfeito('um'); igual(lerHistorico().map(r => !!r.desfeito), [false, true]);
 });
 FM.removeItemAtPathError(TMP, null);
+
+// ── renomear e tirar senha ──
+teste('nome seguro: mantém a extensão e tira o que não pode', () => {
+  igual(nomeSeguro('Fatura (1).pdf', 'Fatura Luz - Ampla'), 'Fatura Luz - Ampla.pdf');
+  igual(nomeSeguro('Fatura (1).PDF', 'Conta de luz.pdf'), 'Conta de luz.PDF');
+  igual(nomeSeguro('a.pdf', '../../etc/passwd'), '.. .. etc passwd.pdf'.replace(/^\.+\s*/, ''));
+  igual(nomeSeguro('a.pdf', '   '), ''); igual(nomeSeguro('a.pdf', 'a.pdf'), ''); igual(nomeSeguro('a.pdf', 'a'), '');
+  igual(nomeSeguro('semext', 'novo:nome'), 'novo nome');
+});
+teste('move com o nome novo e o desfazer devolve o nome antigo', () => {
+  const p = pasta(), a = grava(p + '/Fatura (1).pdf', 'A');
+  const r = executar({ base: null, grupos: [{ destino: 'Financeiro/Faturas', caminhos: [a] }], lixeira: [], nomes: { [a]: 'Fatura Luz - Ampla' } });
+  igual(r.falhas, []); igual(le(p + '/Financeiro/Faturas/Fatura Luz - Ampla.pdf'), 'A');
+  igual(r.movimentos[0].pedido, 'Fatura Luz - Ampla.pdf');
+  igual(desfazer(r).voltaram, 1);
+  igual(lista(p), ['Fatura (1).pdf']);
+});
+teste('nome novo que já existe no destino ganha número, sem sobrescrever', () => {
+  const p = pasta(); grava(p + '/Faturas/Conta.pdf', 'ANTIGA'); const a = grava(p + '/x.pdf', 'NOVA'), b = grava(p + '/y.pdf', 'OUTRA');
+  executar({ base: null, grupos: [{ destino: 'Faturas', caminhos: [a, b] }], lixeira: [], nomes: { [a]: 'Conta', [b]: 'Conta' } });
+  igual([le(p + '/Faturas/Conta.pdf'), le(p + '/Faturas/Conta 2.pdf'), le(p + '/Faturas/Conta 3.pdf')], ['ANTIGA', 'NOVA', 'OUTRA']);
+});
+teste('arquivo que já está na pasta certa só troca de nome, e o desfazer destroca', () => {
+  const p = pasta(), a = grava(p + '/Financeiro/Faturas/Fatura (1).pdf', 'A'), b = grava(p + '/Financeiro/Faturas/fica.pdf', 'B');
+  const r = executar({ base: null, grupos: [{ destino: 'Financeiro/Faturas', caminhos: [a, b] }], lixeira: [], nomes: { [a]: 'Fatura Luz' } });
+  igual(lista(p + '/Financeiro/Faturas'), ['Fatura Luz.pdf', 'fica.pdf']);
+  igual(r.movimentos.length, 1); igual(r.pastasCriadas, []);
+  desfazer(r);
+  igual(lista(p + '/Financeiro/Faturas'), ['Fatura (1).pdf', 'fica.pdf']);
+});
+teste('tira a senha: fica uma cópia aberta no lugar e o desfazer traz o protegido de volta', () => {
+  const p = pasta(); criarPasta(p);
+  const a = pdfComSenha(p + '/Fatura.pdf', 'Padaria Estrela Ltda', '1234');
+  igual(estadoPDF(a).trancado, true);
+  const r = executar({ base: null, grupos: [{ destino: 'Faturas', caminhos: [a] }], lixeira: [], nomes: { [a]: 'Fatura - Padaria Estrela' }, senhas: { [a]: '1234' } });
+  igual(r.falhas, []);
+  const novo = p + '/Faturas/Fatura - Padaria Estrela.pdf';
+  igual(estadoPDF(novo), { trancado: false, paginas: 1 });
+  verdade(existe(r.movimentos[0].protegido), 'o protegido está na lixeira');
+  verdade(JSON.stringify(r).indexOf('1234') < 0, 'a senha não entra no registro');
+  igual(lista(p + '/Faturas'), ['Fatura - Padaria Estrela.pdf']);
+  igual(desfazer(r).voltaram, 1);
+  igual(lista(p), ['Fatura.pdf']); igual(estadoPDF(a).trancado, true);
+});
+teste('senha errada: o arquivo é movido, continua protegido e a falha é avisada', () => {
+  const p = pasta(); criarPasta(p);
+  const a = pdfComSenha(p + '/Fatura.pdf', 'x', '1234');
+  const r = executar({ base: null, grupos: [{ destino: 'Faturas', caminhos: [a] }], lixeira: [], senhas: { [a]: '9999' } });
+  igual(r.falhas.length, 1); igual(estadoPDF(p + '/Faturas/Fatura.pdf').trancado, true);
+  igual(lista(p + '/Faturas'), ['Fatura.pdf']);
+});
 relatorio();

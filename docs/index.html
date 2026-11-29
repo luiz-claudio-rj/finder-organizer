@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Pastas por assunto, com prévia e desfazer. Tudo no seu Mac. Grátis e de código aberto.">
 <meta name="twitter:image" content="https://organizador.oluiz.dev/og.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Organizador para Mac","operatingSystem":"macOS 13 ou mais novo","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"softwareVersion":"1.1.1","license":"https://opensource.org/licenses/MIT","url":"https://organizador.oluiz.dev/","author":{"@type":"Person","name":"Luiz Claudio","url":"https://oluiz.dev"},"description":"Organiza arquivos em pastas por assunto a partir do botão direito do Finder, com prévia antes de mover e desfazer depois."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Organizador para Mac","operatingSystem":"macOS 13 ou mais novo","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"softwareVersion":"1.2.0","license":"https://opensource.org/licenses/MIT","url":"https://organizador.oluiz.dev/","author":{"@type":"Person","name":"Luiz Claudio","url":"https://oluiz.dev"},"description":"Organiza arquivos em pastas por assunto a partir do botão direito do Finder, com prévia antes de mover e desfazer depois."}
 </script>
 <style>
   :root {
@@ -317,7 +317,7 @@
   <section class="largo" aria-labelledby="t-seguro">
     <h2 id="t-seguro">Mexer nos seus arquivos é coisa séria</h2>
     <div class="faixa">
-      <div><svg data-icone="pasta" aria-hidden="true"></svg><h3>Você vê antes</h3><p>A proposta mostra para onde cada arquivo vai e por quê. Dá para trocar de grupo, renomear a pasta, desmarcar arquivos ou ignorar um grupo inteiro.</p></div>
+      <div><svg data-icone="pasta" aria-hidden="true"></svg><h3>Você vê antes</h3><p>A proposta mostra para onde cada arquivo vai e por quê. Dá para trocar de grupo, renomear a pasta, desmarcar arquivos ou ignorar um grupo inteiro. Arquivo com nome genérico ganha um nome claro, que você também pode editar.</p></div>
       <div><svg data-icone="documento" aria-hidden="true"></svg><h3>Nunca sobrescreve</h3><p>Se já existe um arquivo com o mesmo nome na pasta, o novo entra como "nome 2". Se a pasta já existe, ele usa a mesma.</p></div>
       <div><svg data-icone="lixeira" aria-hidden="true"></svg><h3>Nada é apagado</h3><p>O que você marcar para descartar vai para a Lixeira do Mac. E um clique em Desfazer devolve tudo para onde estava.</p></div>
     </div>
@@ -355,6 +355,8 @@ cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
       <details><summary>E se eu não gostar de como ficou?</summary><p>Clique em Desfazer na tela de resultado. Mais tarde, abra o app: as últimas organizações ficam em "Organizações recentes", cada uma com o seu Desfazer. Os arquivos voltam para o lugar de origem, inclusive os que foram para a Lixeira.</p></details>
       <details><summary>Ele mexe nas pastas que eu selecionei junto?</summary><p>Não. Pastas e apps no meio da seleção não são movidos nem abertos. A exceção é selecionar uma única pasta: aí ele organiza os arquivos soltos de dentro dela, e as subpastas continuam intactas.</p></details>
       <details><summary>Como ele sabe que um PDF é boleto?</summary><p>Ele procura a linha digitável no texto do PDF e confere os dígitos verificadores, para um número comprido qualquer não virar boleto. Com a nota fiscal é igual: a chave de acesso precisa ser válida. PDF escaneado, sem texto, é agrupado pelo tipo.</p></details>
+      <details><summary>Ele troca o nome dos arquivos?</summary><p>Só dos que têm nome que não diz nada, como "Fatura (1).pdf" ou "Captura de Tela…". Uma fatura vira, por exemplo, "Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf": o tipo, a empresa e o vencimento saem do texto do PDF. O nome novo aparece na proposta, com o de antes embaixo, e dá para editar, manter o antigo ou desligar a troca. Nome que você mesmo escolheu não é tocado, e o Desfazer devolve o original.</p></details>
+      <details><summary>E as faturas que vêm com senha?</summary><p>Sem a senha não dá para ler o PDF, então ele é só agrupado. A janela avisa quantos estão assim e tem um campo para a senha, que costuma ser o começo do CPF. Ela é usada na hora para ler os arquivos e não é guardada. Se quiser, o Organizador também salva uma cópia sem senha e manda o original protegido para a Lixeira.</p></details>
       <details><summary>Posso mudar as regras?</summary><p>Pode. As regras são um arquivo JSON, avaliado em ordem. Copie o padrão para <code>~/Library/Application Support/Organizador/regras.json</code> e ajuste: dá para criar grupos por nome, por domínio de origem, por extensão e por conteúdo.</p></details>
       <details><summary>Ele organiza sozinho, em segundo plano?</summary><p>Ainda não. Nesta versão ele só age quando você pede, e sempre mostra a proposta antes. A organização automática da Downloads está nos planos.</p></details>
       <details><summary>É grátis mesmo?</summary><p>É, com licença MIT, e vai continuar assim. Quem quiser agradecer pode <a href="#apoie">apoiar por Pix ou pelo GitHub</a>. É da mesma família do <a href="https://converter.oluiz.dev/">Converter para Mac</a>, que converte vídeo, áudio e imagem pelo botão direito.</p></details>

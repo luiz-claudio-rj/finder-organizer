@@ -58,10 +58,23 @@ function dominiosDe(urls) {
   return vistos;
 }
 
-function textoPDF(caminho) {
+// Senhas que a pessoa digitou nesta janela e a que abriu cada PDF. Ficam só na memória: não vão para o
+// histórico, para o registro nem para a página.
+const SENHAS = { tentar: [], de: {} };
+function abrirPDF(caminho) {                   // { doc, trancado, senha } — doc já aberto, ou null
+  const d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(caminho));
+  if (d.isNil()) return { doc: null, trancado: false, senha: '' };
+  if (!d.isLocked) return { doc: d, trancado: false, senha: '' };
+  const candidatas = (SENHAS.de[caminho] ? [SENHAS.de[caminho]] : []).concat(SENHAS.tentar);
+  for (const s of candidatas) { if (d.unlockWithPassword(s)) return { doc: d, trancado: false, senha: s }; }
+  return { doc: null, trancado: true, senha: '' };
+}
+function textoPDF(caminho, estado) {           // estado (opcional) recebe trancado e protegido
   try {
-    const d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(caminho));
-    if (d.isNil() || d.isLocked || d.pageCount < 1) return '';
+    const a = abrirPDF(caminho), d = a.doc;
+    if (estado) { estado.trancado = a.trancado; estado.protegido = !!a.senha; }
+    if (a.senha) SENHAS.de[caminho] = a.senha;
+    if (!d || d.pageCount < 1) return '';
     let s = '';
     for (let i = 0; i < Math.min(2, d.pageCount); i++) {
       const pg = d.pageAtIndex(i);
@@ -131,10 +144,14 @@ function fatoDe(caminho) {
     || /^(captura de tela|screenshot|screen shot|captura de ecrã) /i.test(nome);
   fato.nuvem = naNuvem($.NSURL.fileURLWithPath(caminho));
   if (!fato.nuvem && !fato.pacote && (ext === 'pdf' || ext === 'xml')) {
-    const texto = ext === 'pdf' ? textoPDF(caminho) : textoArquivo(caminho);
+    const estado = {};
+    const texto = ext === 'pdf' ? textoPDF(caminho, estado) : textoArquivo(caminho);
+    if (estado.trancado) fato.trancado = true;       // PDF com senha que ainda não abriu
+    if (estado.protegido) fato.protegido = true;     // abriu com a senha digitada
     fato.padroes = { linha_digitavel: ext === 'pdf' && linhaDigitavel(texto), chave_nfe: chaveNFe(texto) };
     // o começo do texto fica só na memória, para as regras por conteúdo; não é gravado nem mostrado
-    if (ext === 'pdf') { fato.texto = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000); fato.vencimento = vencimentoBoleto(texto, fato.criado); }
+    if (ext === 'pdf') { fato.texto = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000); fato.vencimento = vencimentoBoleto(texto, fato.criado);
+      fato.conta = dadosDaConta(texto, fato.vencimento); }
   }
   return fato;
 }

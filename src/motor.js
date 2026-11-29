@@ -194,3 +194,150 @@ function propor(fatos, regras) {
   grupos.forEach(g => { g.motivo = g.motivos.join(' · '); delete g.motivos; });
   return { grupos, atencao, ignorados };
 }
+
+// ── nome mais claro ──
+// Tudo aqui sai só do que está escrito no arquivo ou no nome dele. Na dúvida, não sugere nada.
+const CONECTORES = ['e', 'de', 'do', 'da', 'dos', 'das', 'em', 'a', 'o'];
+// razões sociais compridas de quem todo mundo conhece pelo apelido
+const APELIDOS = [
+  [/saneamento basico do estado de s/, 'Sabesp'], [/energetica de minas gerais|cemig/, 'Cemig'], [/light servicos de eletricidade/, 'Light'],
+  [/estadual de aguas e esgotos|cedae/, 'Cedae'], [/saneamento de minas gerais|copasa/, 'Copasa'], [/telefonica brasil/, 'Vivo'],
+  [/^claro\b/, 'Claro'], [/^tim\b/, 'TIM'], [/paulista de forca e luz|cpfl/, 'CPFL'], [/saneamento do parana|sanepar/, 'Sanepar'],
+  [/paranaense de energia|copel/, 'Copel'], [/embasa|baiana de aguas/, 'Embasa'], [/estadual de distribuicao eletrica|\bceee\b/, 'CEEE'],
+  [/gas.*(rio gde|rio grande) (do )?sul|sulgas/, 'Sulgás'], [/naturgy|\bceg\b/, 'Naturgy'], [/gas de sao paulo|comgas/, 'Comgás'],
+];
+// a partir destas palavras a razão social só descreve o ramo: "Ampla Energia e Serviços" → "Ampla Energia"
+const CORTE = ['+', '-', '–', '—', 'servicos', 'servico', 'telecomunicacoes', 'telecomunicacao', 'telecom', 'distribuidora', 'distribuicao',
+               'comercio', 'industria', 'participacoes', 'administradora', 'administracao', 'empreendimentos', 'solucoes', 'tecnologia'];
+const RE_SUFIXO = /[\s,.-]+(ltda\.?|s\.?\s?a\.?|s\/a|eireli|spe|- me|- epp)\s*$/i;
+const RE_DOC = /\s*[-–\/]?\s*(?:cnpj|cpf|\d{2}\.\d{3}\.\d{3}|\*\*\.\*).*$/i;          // do documento em diante não é mais nome
+
+function tituloDe(palavras) {
+  return palavras.map((p, i) => {
+    if (p !== p.toUpperCase() || !/[A-ZÀ-Ý]/.test(p)) return p;          // já veio com caixa própria
+    if (i > 0 && CONECTORES.includes(p.toLowerCase())) return p.toLowerCase();
+    if (!/[AEIOUÀ-Ý]/.test(p)) return p;                                  // sigla sem vogal fica como está
+    return p[0] + p.slice(1).toLowerCase();
+  }).join(' ');
+}
+function encurtarEmpresa(bruto) {
+  let s = String(bruto || '').replace(/\s+/g, ' ').replace(RE_DOC, '').trim();
+  const chave = semAcento(s);
+  for (const [re, nome] of APELIDOS) if (re.test(chave)) return nome;
+  for (let k = 0; k < 3 && RE_SUFIXO.test(s); k++) s = s.replace(RE_SUFIXO, '');          // "… SPE S.A"
+  s = s.replace(/[\/:\\\u0000-\u001f]/g, ' ').replace(/\s+\d+$/, '').replace(/\s+/g, ' ').trim();
+  const todas = s.split(' ').filter(p => p);
+  // em "Companhia Estadual de Distribuição…" o ramo é o próprio nome: não corta
+  const companhia = /^(cia|companhia)\b/.test(semAcento(s));
+  let ficam = [];
+  for (const p of todas) { if (!companhia && CORTE.includes(semAcento(p))) break; ficam.push(p); }
+  if (!ficam.length) ficam = todas.filter(p => !['+', '-', '–', '—'].includes(p)).slice(0, 3);
+  let cheias = 0; const curto = [];                                       // até quatro palavras, sem contar "de", "e"…
+  for (const p of ficam) { if (!CONECTORES.includes(p.toLowerCase())) { if (cheias === 4) break; cheias++; } curto.push(p); }
+  while (curto.length && CONECTORES.includes(curto[curto.length - 1].toLowerCase())) curto.pop();
+  const nome = tituloDe(curto).replace(/[.,;]+$/, '').trim();
+  return nome.length >= 2 && /[a-zà-ÿ]/i.test(nome) ? nome : '';
+}
+
+// O que o texto diz sobre quem paga ("Pagador Fulano…"), sem acento: serve para não confundir o cliente com
+// a empresa e para reconhecer arquivo salvo com o nome da própria pessoa.
+function pagadorDe(linhas) {
+  const partes = [];
+  linhas.forEach((l, i) => {
+    const m = /\b(?:pagador|sacado)\b(.*)$/.exec(semAcento(l));
+    if (!m) return;
+    partes.push(m[1]);
+    if (m[1].replace(/[^a-z]/g, '').length < 5) partes.push(semAcento(linhas[i + 1] || ''));
+  });
+  return partes.join(' | ');
+}
+const linhasDe = texto => String(texto || '').split(/\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l).slice(0, 200);
+
+// Quem emitiu a conta: a primeira linha do texto que é uma razão social (termina em Ltda, S.A. …, ou
+// começa com Cia/Companhia) e não é o banco nem o cliente. Sem isso, o "Beneficiário" do boleto.
+function emissorDe(texto) {
+  const linhas = linhasDe(texto), pagador = pagadorDe(linhas);
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i].replace(RE_DOC, '').trim(), k = semAcento(l);
+    if (l.length < 4 || l.length > 80) continue;
+    if (!(RE_SUFIXO.test(l) || /^(cia|companhia)\b/.test(k))) continue;
+    if (/^banco\b|pagamentos|instituicao de pagamento|\bbank\b/.test(k)) continue;
+    if (/^(pagador|sacado|cliente|nome|destinatario)\b/.test(k) || /(pagador|sacado|cliente|destinatario)\s*:?\s*$/.test(semAcento(linhas[i - 1] || ''))) continue;
+    if (pagador.includes(k)) continue;                                    // é o cliente, que também é empresa
+    const nome = encurtarEmpresa(l.replace(/^(benefici[aá]rio|cedente|emitente|raz[aã]o social)(\s+final)?\s*:?\s*/i, ''));
+    if (nome) return nome;
+  }
+  for (const l of linhas) {
+    const m = /^(?:benefici[aá]rio|cedente)(?:\s+final)?\s*:?\s+(.+)$/i.exec(l);
+    if (!m) continue;
+    const resto = m[1].split(/\s(?:local de|ag[eê]ncia|vencimento|nosso|data|unidade consumidora|refer[eê]ncia)\b|\s\d{2}\.\d{3}\.\d{3}|\s\d[\d.]{3,}/i)[0];
+    if (/ag[eê]ncia|c[oó]digo|benefici[aá]rio|sacador|endere[cç]o|cpf|cnpj|motivo/i.test(resto)) continue;   // é o cabeçalho do boleto, não um nome
+    const nome = encurtarEmpresa(resto);
+    if (nome && !/^banco\b/i.test(nome)) return nome;
+  }
+  return '';
+}
+
+// Só sinais que quase não aparecem fora do tipo de conta: "internet" sozinho, por exemplo, está em todo boleto
+// ("internet banking"), e "energia elétrica" está no boleto do condomínio.
+const TIPOS_DE_CONTA = [
+  ['Boleto Condomínio', /taxa condominial|cota condominial|administra\w+ de condominios/],
+  ['Fatura Luz', /nota fiscal.{0,40}energia eletrica|unidade consumidora|tarifa de energia|distribui\w+ de energia/],
+  ['Fatura Água', /agua e\/ou esgoto|agua e esgoto|servicos de agua|hidrometro|saneamento/],
+  ['Fatura Gás', /gas natural|gas canalizado|\bgas nat\b|\b(cia|companhia) de gas/],
+  ['Fatura Cartão', /fatura do cartao|pagamento minimo|limite de credito/],
+  ['Fatura Internet', /banda larga|plano de internet|servicos? de internet|telecomunicac|\bprovedor\b/],
+  ['Fatura Telefone', /telefonia|linha movel|plano controle|pos-pago/],
+];
+function tipoDeConta(textoSemAcento) {
+  const achou = TIPOS_DE_CONTA.find(t => t[1].test(textoSemAcento || ''));
+  return achou ? achou[0] : '';
+}
+// "Vencimento 11/05/2026" escrito no texto → milissegundos (UTC), ou null
+function vencimentoEscrito(textoSemAcento) {
+  const m = /vencimento\D{0,40}?(\d{2})\/(\d{2})\/(\d{4})/.exec(textoSemAcento || '');
+  if (!m) return null;
+  const d = +m[1], mes = +m[2], a = +m[3];
+  if (!(d >= 1 && d <= 31 && mes >= 1 && mes <= 12 && a >= 2000 && a <= 2100)) return null;
+  return Date.UTC(a, mes - 1, d);
+}
+// O que dá para saber de uma conta pelo texto do PDF (com as quebras de linha).
+function dadosDaConta(texto, vencimentoDoBoleto) {
+  const plano = semAcento(texto).replace(/\s+/g, ' ').slice(0, 8000);
+  return { emissor: emissorDe(texto), tipo: tipoDeConta(plano), vencimento: vencimentoDoBoleto || vencimentoEscrito(plano), pagador: pagadorDe(linhasDe(texto)) };
+}
+
+const GENERICOS = ['fatura', 'faturas', 'boleto', 'boletos', 'conta', 'contas', 'documento', 'document', 'doc', 'download', 'arquivo', 'file',
+                   'pdf', 'unlocked', 'desbloqueado', 'via', 'segunda', 'copia', 'copy', 'scan', 'scanned', 'digitalizado', 'untitled',
+                   'sem', 'titulo', 'img', 'image', 'imagem', 'novo', 'new', 'final', 'pagamento', 'cobranca', 'carne', 'relatorio', 'processo',
+                   'internet', 'luz', 'energia', 'agua', 'gas', 'condominio', 'telefone', 'cartao', 'mensal', 'mes'];
+// Nome que não diz de quem é a conta: "Fatura (1)", "boleto_38291", "download", um código, ou o nome de quem paga.
+function nomeGenerico(base, pagador) {
+  const b = semAcento(base), dono = String(pagador || '').split(/[^a-z]+/);
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(b)) return true;
+  return !b.split(/[^a-z]+/).some(p => p.length >= 2 && !GENERICOS.includes(p) && !CONECTORES.includes(p) && !dono.includes(p));
+}
+const dois = n => ('0' + n).slice(-2);
+const hora12 = (h, sufixo) => { h = +h; if (/p/i.test(sufixo || '') && h < 12) h += 12; if (/a/i.test(sufixo || '') && h === 12) h = 0; return dois(h); };
+
+// Nome novo, sem a extensão, ou '' quando o nome atual fica. grupo: id do grupo onde o arquivo caiu.
+function nomeSugerido(fato, grupo) {
+  const nome = String(fato.nome || ''), ponto = nome.lastIndexOf('.');
+  const base = ponto > 0 ? nome.slice(0, ponto) : nome;
+  let m, novo = '';
+  if ((m = /^(?:captura de tela|captura de ecr[aã]|screenshot|screen shot)\s+(\d{4}-\d{2}-\d{2})\s+(?:[aà]s|at)?\s*(\d{1,2})[.:](\d{2})(?:[.:]\d{2})?\s*([ap]m)?/i.exec(base))) {
+    novo = 'Print ' + m[1] + ' ' + hora12(m[2], m[4]) + 'h' + m[3];
+  } else if ((m = /^whatsapp (image|video|audio|ptt)\s+(\d{4}-\d{2}-\d{2}) at (\d{1,2})\.(\d{2})(?:\.\d{2})?\s*([ap]m)?/i.exec(base))) {
+    const que = { image: 'Foto', video: 'Vídeo', audio: 'Áudio', ptt: 'Áudio' }[m[1].toLowerCase()];
+    novo = 'WhatsApp ' + que + ' ' + m[2] + ' ' + hora12(m[3], m[5]) + 'h' + m[4];
+  } else if ((grupo === 'boleto' || grupo === 'fatura') && fato.conta) {
+    const c = fato.conta;
+    // só troca nome que não diz nada; quem já escreveu a empresa ou outra coisa no nome sabia o que queria
+    if (!nomeGenerico(base, c.pagador)) return '';
+    if (!c.emissor && !(c.tipo && c.vencimento)) return '';
+    const d = c.vencimento ? new Date(c.vencimento) : null;
+    novo = [c.tipo || (grupo === 'boleto' ? 'Boleto' : 'Fatura'), c.emissor,
+            d ? 'venc. ' + d.getUTCFullYear() + '-' + dois(d.getUTCMonth() + 1) + '-' + dois(d.getUTCDate()) : ''].filter(p => p).join(' - ');
+  }
+  return novo && novo !== base ? novo : '';
+}

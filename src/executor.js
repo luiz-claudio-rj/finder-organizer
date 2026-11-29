@@ -77,7 +77,54 @@ function destinoComAtalho(raiz, resto) {
   return false;
 }
 
-// plano = { base: pasta|null, grupos: [{destino, caminhos}], lixeira: [caminhos] }
+// Nome pedido para um arquivo, limpo: sem barra nem dois-pontos, sem ponto no começo e sempre com a
+// extensão original. Devolve '' quando não sobra nada ou quando é o nome que o arquivo já tem.
+function nomeSeguro(original, pedido) {
+  const ponto = original.lastIndexOf('.'), ext = ponto > 0 ? original.slice(ponto) : '';
+  let n = String(pedido || '').normalize('NFC').replace(/[\/:\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
+  if (ext && n.toLowerCase().endsWith(ext.toLowerCase())) n = n.slice(0, -ext.length);
+  n = n.replace(/[. ]+$/, '').slice(0, 200).trim();
+  if (!n) return '';
+  return n + ext === original.normalize('NFC') ? '' : n + ext;
+}
+
+// Grava no lugar de um PDF protegido uma cópia sem senha, com as mesmas páginas. O protegido vai para a
+// lixeira, de onde o desfazer o traz de volta. Devolve { lixo } ou { erro }; em caso de erro nada muda.
+function tirarSenha(caminho, senha) {
+  ObjC.import('PDFKit');
+  const d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(caminho));
+  if (d.isNil()) return { erro: 'não é um PDF legível' };
+  if (!d.isLocked) return { erro: 'já está sem senha' };
+  if (!d.unlockWithPassword(senha)) return { erro: 'a senha não abriu este arquivo' };
+  const novo = $.PDFDocument.alloc.init, total = d.pageCount;
+  for (let i = 0; i < total; i++) {
+    const pg = d.pageAtIndex(i);
+    if (pg.isNil()) return { erro: 'não deu para ler a página ' + (i + 1) };
+    novo.insertPageAtIndex(pg.copy, i);
+  }
+  const tmp = pastaDe(caminho) + '/.organizador-' + Date.now() + '-' + Math.floor(Math.random() * 1e6) + '.pdf';
+  const some = () => _fm().removeItemAtPathError(tmp, null);         // só a cópia que acabou de ser criada
+  if (!novo.writeToFile(tmp)) { some(); return { erro: 'não deu para gravar a cópia sem senha' }; }
+  const conf = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(tmp));
+  if (conf.isNil() || conf.isLocked || conf.isEncrypted || conf.pageCount !== total || total < 1) { some(); return { erro: 'a cópia sem senha não saiu igual ao original' }; }
+  const at = _fm().attributesOfItemAtPathError(caminho, null);
+  const saiu = $(), e = $();
+  if (!_fm().trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(caminho), saiu, e)) { some(); return { erro: erroDe(e) }; }
+  const lixo = ObjC.unwrap(saiu.path), e2 = $();
+  if (!_fm().moveItemAtPathToPathError(tmp, caminho, e2)) {
+    _fm().moveItemAtPathToPathError(lixo, caminho, null); some();     // devolve o original ao lugar
+    return { erro: erroDe(e2) };
+  }
+  if (!at.isNil()) {                             // a cópia fica com as datas do original
+    const datas = $.NSMutableDictionary.alloc.init;
+    ['NSFileCreationDate', 'NSFileModificationDate'].forEach(k => { const v = at.objectForKey(k); if (!v.isNil()) datas.setObjectForKey(v, k); });
+    _fm().setAttributesOfItemAtPathError(datas, caminho, null);
+  }
+  return { lixo };
+}
+
+// plano = { base: pasta|null, grupos: [{destino, caminhos}], lixeira: [caminhos],
+//           nomes: {caminho: nome novo}, senhas: {caminho: senha} (tira a senha destes PDFs) }
 function executar(plano, aoProgredir) {
   const reg = { id: String(Date.now()), data: new Date().toISOString(), movimentos: [], pastasCriadas: [],
                 falhas: [], naoMovidos: [], bytesLixeira: 0 };
@@ -99,22 +146,38 @@ function executar(plano, aoProgredir) {
         reg.bytesLixeira += tam;
       } else reg.falhas.push({ caminho: item.de, erro: erroDe(e) });
     } else {
-      if (jaNoLugar(item.de, item.destino, plano.base)) return;
-      const dir = pastaDestino(item.de, item.destino, plano.base);
-      if (destinoComAtalho(raizDoDestino(item.de, plano.base), restoDoDestino(item.de, item.destino, plano.base))) {
-        reg.falhas.push({ caminho: item.de, erro: 'a pasta de destino já existe como atalho ou como arquivo' }); return;
+      const pedido = nomeSeguro(nomeDe(item.de), (plano.nomes || {})[item.de]);
+      const senha = (plano.senhas || {})[item.de];
+      const parado = jaNoLugar(item.de, item.destino, plano.base);
+      if (parado && !pedido && !senha) return;
+      // quem já está na pasta certa só troca de nome (ou perde a senha), sem sair de onde está
+      const dir = parado ? pastaDe(item.de) : pastaDestino(item.de, item.destino, plano.base);
+      let para = item.de;
+      if (!parado) {
+        if (destinoComAtalho(raizDoDestino(item.de, plano.base), restoDoDestino(item.de, item.destino, plano.base))) {
+          reg.falhas.push({ caminho: item.de, erro: 'a pasta de destino já existe como atalho ou como arquivo' }); return;
+        }
+        // guarda cada nível que ainda não existe, para o desfazer poder remover se ficar vazio
+        const novas = [];
+        for (let p = dir; p.length > 1 && !existe(p); p = pastaDe(p)) novas.push(p);
+        const falha = criarPasta(dir);
+        if (falha) { reg.falhas.push({ caminho: item.de, erro: falha }); return; }
+        novas.forEach(p => { if (!reg.pastasCriadas.includes(p)) reg.pastasCriadas.push(p); });
       }
-      // guarda cada nível que ainda não existe, para o desfazer poder remover se ficar vazio
-      const novas = [];
-      for (let p = dir; p.length > 1 && !existe(p); p = pastaDe(p)) novas.push(p);
-      const falha = criarPasta(dir);
-      if (falha) { reg.falhas.push({ caminho: item.de, erro: falha }); return; }
-      novas.forEach(p => { if (!reg.pastasCriadas.includes(p)) reg.pastasCriadas.push(p); });
-      const nome = nomeLivre(dir, nomeDe(item.de), ocupados), para = dir + '/' + nome, e = $();
-      if (_fm().moveItemAtPathToPathError(item.de, para, e)) {
+      if (!parado || pedido) {
+        const nome = nomeLivre(dir, pedido || nomeDe(item.de), ocupados), e = $();
+        para = dir + '/' + nome;
+        if (!_fm().moveItemAtPathToPathError(item.de, para, e)) { reg.falhas.push({ caminho: item.de, erro: erroDe(e) }); return; }
         ocupados[para.normalize('NFC').toLowerCase()] = true;
-        reg.movimentos.push({ de: item.de, para, lixeira: false });
-      } else reg.falhas.push({ caminho: item.de, erro: erroDe(e) });
+      }
+      const mov = { de: item.de, para, lixeira: false };
+      if (pedido) mov.pedido = pedido;             // nome que a pessoa aceitou; diferente disso é porque já existia um igual
+      if (senha) {
+        const t = tirarSenha(para, senha);
+        if (t.lixo) mov.protegido = t.lixo;        // onde ficou o original com senha
+        else reg.falhas.push({ caminho: item.de, erro: 'continua com senha: ' + t.erro });
+      }
+      if (para !== item.de || mov.protegido) reg.movimentos.push(mov);
     }
     if (aoProgredir) aoProgredir(feito, fila.length);
   });
@@ -138,6 +201,16 @@ function desfazer(reg) {
   const r = { voltaram: 0, naoEncontrados: [], renomeados: [], falhas: [], restantes: [] };   // restantes: dá para tentar de novo
   reg.movimentos.slice().reverse().forEach(m => {
     if (!existe(m.para)) { r.naoEncontrados.push(nomeDe(m.de)); return; }
+    // PDF que perdeu a senha: a cópia sem senha vai para a lixeira e o original protegido volta de lá.
+    // Se a lixeira já foi esvaziada, quem volta é a cópia sem senha.
+    if (m.protegido && existe(m.protegido)) {
+      const e0 = $();
+      if (!_fm().trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(m.para), $(), e0)) { r.falhas.push({ caminho: m.de, erro: erroDe(e0) }); r.restantes.unshift(m); return; }
+      const e1 = $();
+      if (!_fm().moveItemAtPathToPathError(m.protegido, m.para, e1)) { r.falhas.push({ caminho: m.de, erro: erroDe(e1) }); r.restantes.unshift(m); return; }
+      delete m.protegido;
+    }
+    if (m.para === m.de) { r.voltaram++; return; }
     const dir = pastaDe(m.de);
     if (!existe(dir)) { const f = criarPasta(dir); if (f) { r.falhas.push({ caminho: m.de, erro: f }); r.restantes.unshift(m); return; } }
     const nome = nomeLivre(dir, nomeDe(m.de)), e = $();

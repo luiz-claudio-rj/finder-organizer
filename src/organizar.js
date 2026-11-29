@@ -69,15 +69,16 @@ function abrirPastaUnica(caminhos) {
 function semRepetirTexto(lista) { return lista.filter((x, i) => lista.indexOf(x) === i); }
 
 // ───────── proposta ─────────
-// "2026-11": o mês do vencimento, quando o arquivo é um boleto com data, ou o mês do próprio arquivo
+// "2026-11": o mês do vencimento, quando o arquivo é uma conta com data, ou o mês do próprio arquivo
 function mesDe(f) {
-  const d = new Date(f.vencimento || f.criado || Date.now());
-  return f.vencimento ? d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2)
-                      : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+  const venc = f.vencimento || (f.conta && f.conta.vencimento) || 0;      // da linha digitável ou escrito na conta
+  const d = new Date(venc || f.criado || Date.now());
+  return venc ? d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2)
+              : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
 }
 const comMes = (g, f) => g.destino + (g.subpasta === 'mes' ? '/' + mesDe(f) : '');
 function montarProposta(fatos, regras) {
-  const p = propor(fatos, regras);
+  const p = propor(fatos, regras), noLugar = {};
   // quem já está dentro de uma pasta com o nome do destino fica onde está
   p.grupos.forEach(g => {
     g.itens = g.itens.filter(i => {
@@ -86,7 +87,9 @@ function montarProposta(fatos, regras) {
       // quem já está dentro de uma subpasta de mês fica onde está
       const emMes = g.subpasta === 'mes' && /^\d{4}-\d{2}$/.test(nomeDe(pastaDe(c))) && jaNoLugar(c, g.destino + '/' + nomeDe(pastaDe(c)), null);
       if (!emMes && !jaNoLugar(c, comMes(g, fatos[i]), null)) return true;
-      p.ignorados.push({ i, porque: 'já está no lugar' }); return false;
+      // já está na pasta certa: só continua na proposta se tiver um nome melhor para ganhar
+      if (nomeSugerido(fatos[i], g.id)) { noLugar[i] = emMes ? nomeDe(pastaDe(c)) : true; return true; }
+      p.ignorados.push({ i, porque: fatos[i].trancado ? 'já está no lugar; tem senha, não deu para ler' : 'já está no lugar' }); return false;
     });
   });
   p.grupos = p.grupos.filter(g => g.itens.length);
@@ -94,16 +97,24 @@ function montarProposta(fatos, regras) {
     const f = fatos[a.i];
     if (f.duplicadoDe) a.original = 'igual a ' + nomeDe(f.duplicadoDe).normalize('NFC');
   });
-  const destinoDe = {};
-  p.grupos.forEach(g => g.itens.forEach(i => { destinoDe[i] = comMes(g, fatos[i]); }));
+  const destinoDe = {}, novoNome = {};
+  const mesDoItem = (f, i) => (typeof noLugar[i] === 'string' ? noLugar[i] : mesDe(f));     // quem já está numa pasta de mês fica nela
+  p.grupos.forEach(g => g.itens.forEach(i => {
+    destinoDe[i] = g.destino + (g.subpasta === 'mes' ? '/' + mesDoItem(fatos[i], i) : '');
+    const s = nomeSugerido(fatos[i], g.id);
+    if (s) novoNome[i] = nomeSeguro(fatos[i].nome, s);
+  }));
   const variasPastas = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho))).length > 1;
   p.itens = fatos.map((f, i) => ({
     i, nome: f.some ? f.nome + ' (não encontrado)' : f.nome, caminho: f.caminho, tamanho: f.tamanho, pasta: til(pastaDe(f.caminho)),
     // seleção com arquivos de mais de uma pasta: a página mostra de onde cada um vem
     mostraPasta: variasPastas,
-    destinoPadrao: destinoDe[i] || '', mes: mesDe(f),
-    renomeia: !!destinoDe[i] && existe(pastaDestino(f.caminho, destinoDe[i], null) + '/' + nomeDe(f.caminho)),
+    destinoPadrao: destinoDe[i] || '', mes: mesDoItem(f, i),
+    novoNome: novoNome[i] || '', noLugar: !!noLugar[i], trancado: !!f.trancado, protegido: !!f.protegido,
+    renomeia: !!destinoDe[i] && !noLugar[i] && existe(pastaDestino(f.caminho, destinoDe[i], null) + '/' + (novoNome[i] || nomeDe(f.caminho))),
   }));
+  p.trancados = fatos.filter(f => f.trancado).length;      // PDFs com senha que não deu para ler
+  p.protegidos = fatos.filter(f => f.protegido).length;    // abertos com a senha digitada
   const pais = semRepetirTexto(fatos.filter(f => !f.pasta).map(f => pastaDe(f.caminho)));
   p.onde = pais.length === 1 ? til(pais[0]) : 'na pasta de cada arquivo';
   return p;
@@ -114,13 +125,16 @@ function textoDaProposta(p) {
   l.push(n + ' arquivos · ' + p.grupos.length + ' grupos · ' + tamanhoTexto(bytes) + ' · pastas criadas em: ' + p.onde);
   p.grupos.forEach(g => {
     l.push('', g.destino + ' (' + g.itens.length + ') — ' + g.motivo);
-    g.itens.forEach(i => l.push('  ' + (g.subpasta === 'mes' ? p.itens[i].mes + '/' : '') + p.itens[i].nome + (p.itens[i].renomeia ? '  [ganha outro nome]' : '')));
+    g.itens.forEach(i => l.push('  ' + (g.subpasta === 'mes' ? p.itens[i].mes + '/' : '') + p.itens[i].nome
+      + (p.itens[i].novoNome ? '  →  ' + p.itens[i].novoNome : '') + (p.itens[i].noLugar ? '  [só troca o nome]' : '')
+      + (p.itens[i].trancado ? '  [tem senha]' : '') + (p.itens[i].renomeia ? '  [ganha um número no fim]' : '')));
   });
   if (p.atencao.length) {
     l.push('', 'Atenção: sugestões para a lixeira, desmarcadas (' + p.atencao.length + ')');
     p.atencao.forEach(a => l.push('  ' + p.itens[a.i].nome + ' — ' + a.motivo + (a.original ? ' (' + a.original + ')' : '')
       + (a.grupo ? ' → sem marcar: ' + a.grupo.destino : '')));
   }
+  if (p.trancados) l.push('', p.trancados + ' PDF(s) com senha: sem a senha não dá para ler nem sugerir nome');
   if (p.ignorados.length) {
     l.push('', 'Não mexidos (' + p.ignorados.length + ')');
     p.ignorados.forEach(x => l.push('  ' + p.itens[x.i].nome + ' — ' + x.porque));
@@ -230,7 +244,7 @@ function passoDaAnalise() {
   finalizar(E.fatos);
   E.proposta = montarProposta(E.fatos, lerRegras());
   registrarLog('proposta: ' + E.caminhos.length + ' itens, ' + E.proposta.grupos.length + ' grupos, ' + E.proposta.atencao.length + ' em atenção');
-  enviar(Object.assign({ t: 'proposta', auto: !!E.auto }, E.proposta));
+  enviar(Object.assign({ t: 'proposta', auto: !!E.auto, autoSemSenha: !!E.auto && !!ambiente('ORG_SEM_SENHA') }, E.proposta));
 }
 
 // ───────── o que a janela pede ─────────
@@ -243,7 +257,22 @@ function resumoDoHistorico() {
              quando: (d.toDateString() === hoje ? 'hoje' : d.getDate() + ' de ' + meses[d.getMonth()]) + ', ' + dois(d.getHours()) + ':' + dois(d.getMinutes()) };
   });
 }
+// ORG_SENHA: senha de PDF já informada, para a linha de comando e para os testes de ponta a ponta
+function usarSenhaDoAmbiente() { const s = ambiente('ORG_SENHA'); if (s && !SENHAS.tentar.includes(s)) SENHAS.tentar.push(s); }
+function esquecerSenhas() { SENHAS.tentar = []; SENHAS.de = {}; }
+// A senha digitada é tentada nos PDFs ainda trancados; os que abrirem são lidos de novo e a proposta é refeita.
+function tentarSenha(senha) {
+  if (!E.proposta || !senha) return;
+  if (!SENHAS.tentar.includes(senha)) SENHAS.tentar.push(senha);
+  let abriu = 0;
+  E.fatos.forEach((f, i) => { if (!f.trancado) return; const n = fatoDe(f.caminho); if (!n.trancado) abriu++; E.fatos[i] = n; });
+  finalizar(E.fatos);
+  E.proposta = montarProposta(E.fatos, lerRegras());
+  registrarLog('senha de PDF: ' + abriu + ' abriram, ' + E.proposta.trancados + ' continuam trancados');
+  enviar(Object.assign({ t: 'proposta', auto: false, senha: { abriu } }, E.proposta));
+}
 function mostrarInicio() {
+  esquecerSenhas();
   E.caminhos = []; E.fatos = []; E.fila = []; E.proposta = null;
   enviar({ t: 'vazio', historico: resumoDoHistorico() });
 }
@@ -263,6 +292,10 @@ function conferirPlano(plano) {
   const naProposta = {}, descartaveis = {};
   E.proposta.grupos.forEach(g => g.itens.forEach(i => { naProposta[E.fatos[i].caminho] = true; }));
   E.proposta.atencao.forEach(a => { naProposta[E.fatos[a.i].caminho] = true; descartaveis[E.fatos[a.i].caminho] = true; });
+  // nome novo e retirada de senha: só para o que está na proposta; a senha vem da memória, nunca da página
+  const nomes = {}, senhas = {}, pediu = plano.nomes && typeof plano.nomes === 'object' ? plano.nomes : {};
+  Object.keys(pediu).forEach(c => { if (naProposta[c] && typeof pediu[c] === 'string') nomes[c] = pediu[c]; });
+  (Array.isArray(plano.semSenha) ? plano.semSenha : []).forEach(c => { if (naProposta[c] && SENHAS.de[c]) senhas[c] = SENHAS.de[c]; });
   const visto = {};
   const novo = k => { if (visto[k]) return false; visto[k] = true; return true; };
   return {
@@ -270,6 +303,7 @@ function conferirPlano(plano) {
     lixeira: (plano.lixeira || []).filter(c => descartaveis[c] && novo(c)),
     grupos: (plano.grupos || []).map(g => ({ destino: String(g.destino || ''), caminhos: (g.caminhos || []).filter(c => naProposta[c] && novo(c)) }))
       .filter(g => g.caminhos.length),
+    nomes, senhas,
   };
 }
 function organizar(planoDaPagina) {
@@ -287,14 +321,17 @@ function organizar(planoDaPagina) {
     if (!porPasta[d]) { porPasta[d] = 0; ordem.push(d); }
     porPasta[d]++;
   });
-  const movidos = reg.movimentos.filter(m => !m.lixeira).length;
-  registrarLog('organizou ' + movidos + ' de ' + total + ', ' + (reg.movimentos.length - movidos) + ' na lixeira, ' + reg.falhas.length + ' falhas (id ' + reg.id + ')');
+  const movidos = reg.movimentos.filter(m => !m.lixeira && m.para !== m.de && pastaDe(m.para) !== pastaDe(m.de)).length;
+  const naLixeira = reg.movimentos.filter(m => m.lixeira).length;
+  registrarLog('organizou ' + movidos + ' de ' + total + ', ' + naLixeira + ' na lixeira, ' + reg.falhas.length + ' falhas (id ' + reg.id + ')');
   reg.falhas.forEach(f => registrarLog('  falha: ' + f.caminho + ' — ' + f.erro));
-  E.proposta = null; E.caminhos = []; E.fatos = [];
-  const resultado = { t: 'resultado', id: reg.id, movidos, lixeira: reg.movimentos.length - movidos, bytesLixeira: reg.bytesLixeira,
+  E.proposta = null; E.caminhos = []; E.fatos = []; esquecerSenhas();
+  const resultado = { t: 'resultado', id: reg.id, movidos, lixeira: naLixeira, bytesLixeira: reg.bytesLixeira,
     pastas: ordem.map(d => ({ destino: til(d), caminho: d, n: porPasta[d] })),
     falhas: reg.falhas.map(f => ({ nome: nomeDe(f.caminho), erro: f.erro })), naoMovidos: reg.naoMovidos.map(nomeDe),
-    renomeados: reg.movimentos.filter(m => !m.lixeira && nomeDe(m.de).normalize('NFC') !== nomeDe(m.para).normalize('NFC')).map(m => nomeDe(m.para).normalize('NFC')),
+    // "renomeados" é o aviso de quem ganhou número no fim por já existir um igual; nome pedido não é aviso
+    renomeados: reg.movimentos.filter(m => !m.lixeira && (m.pedido || nomeDe(m.de)).normalize('NFC') !== nomeDe(m.para).normalize('NFC')).map(m => nomeDe(m.para).normalize('NFC')),
+    comNomeNovo: reg.movimentos.filter(m => m.pedido).length, semSenha: reg.movimentos.filter(m => m.protegido).length,
     semHistorico: !gravou };
   enviar(resultado);
   if (E.auto) fimDoAutoteste(reg);
@@ -326,6 +363,7 @@ function tratar(msg) {
     }
     case 'escolherBase': { const l = escolherNoPainel(true); if (l.length) enviar({ t: 'base', caminho: l[0], mostra: til(l[0]) }); break; }
     case 'organizar': organizar(msg.plano || {}); break;
+    case 'senha': tentarSenha(String(msg.senha || '')); break;
     case 'desfazer': desfazerPorId(String(msg.id)); break;
     case 'mostrar': if (existe(String(msg.caminho))) $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(String(msg.caminho), ''); break;
     case 'fechar': win.close; break;
@@ -345,13 +383,14 @@ function fimDoAutoteste(reg) {
 // ───────── entradas ─────────
 function abrirCom(caminhos) {
   E.auto = ambiente('ORG_AUTOTESTE');
+  usarSenhaDoAmbiente();
   mostrarJanela();
   if (caminhos.length) receberArquivos(caminhos);
 }
 function run(argv) {
   // dentro do app, aberto sem arquivos, argv não é uma lista
   const caminhos = Array.isArray(argv) ? argv.map(String) : [];
-  if (ambiente('SEM_JANELA')) {                // só imprime a proposta; não move nada
+  if (ambiente('SEM_JANELA')) { usarSenhaDoAmbiente();                // só imprime a proposta; não move nada
     return textoDaProposta(montarProposta(analisar(semRepetir(abrirPastaUnica(caminhos))), lerRegras()));
   }
   abrirCom(caminhos);

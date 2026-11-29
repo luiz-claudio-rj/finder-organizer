@@ -172,4 +172,71 @@ teste('código e dados', () => {
   igual(grupoDe(f({ nome: 'leia.md', ext: 'md' })), 'Documentos');
 });
 teste('conteudo: sem nenhuma chave conhecida não casa', () => verdade(!casa({ conteudo: {} }, f({ texto: 'qualquer' }))));
+
+// ── nome mais claro ──
+const LUZ = 'Ampla Energia e Serviços S. A.\nAvenida Oscar Niemeyer, 2000\nCNPJ 33.050.071/0001-58\nNOTA FISCAL DE ENERGIA ELÉTRICA\nCliente:\nFULANO DE TAL LTDA\nVENCIMENTO 04/09/2026';
+teste('emissor: razão social encurtada', () => {
+  igual(emissorDe(LUZ), 'Ampla Energia');
+  igual(emissorDe('CARNÊ DE PAGAMENTO\nFIBRA + SERVICOS DE TELECOMUNICACOES LTDA\nEfí Pagamentos S.A.'), 'Fibra');
+  igual(emissorDe('Fatura de Água\nCNPJ 43.776.517/0001-80\nCia de Saneamento Basico do Estado de S.P.\nCliente:\nBANCO BRADESCO S.A.'), 'Sabesp');
+});
+teste('emissor: pula o banco e o cliente, e cai no beneficiário', () => {
+  igual(emissorDe('BANCO ITAÚ S.A.\nPagador\nJOAO SILVA LTDA\nBeneficiário: Padaria Estrela Ltda CNPJ 11.222.333/0001-44'), 'Padaria Estrela');
+  igual(emissorDe('Beneficiário ESCOLA NOVA Local de pagamento QUALQUER BANCO'), 'Escola Nova');
+  igual(emissorDe('nada aqui\nsó texto'), '');
+});
+teste('tipo de conta e vencimento escrito', () => {
+  const c = dadosDaConta(LUZ, null);
+  igual(c.tipo, 'Fatura Luz');
+  igual(c.vencimento, Date.UTC(2026, 8, 4));
+  igual(dadosDaConta('Vencimento\n99/99/2026', null).vencimento, null);
+  igual(dadosDaConta(LUZ, 123).vencimento, 123, 'o vencimento da linha digitável vale mais');
+});
+teste('nome genérico', () => {
+  verdade(nomeGenerico('Fatura (1)')); verdade(nomeGenerico('boleto_38291')); verdade(nomeGenerico('download'));
+  verdade(!nomeGenerico('Fatura aguas do Rio 112026')); verdade(!nomeGenerico('Contrato aluguel')); verdade(!nomeGenerico('Fatura_MP_20260810'));
+  verdade(nomeGenerico('7e21eda9-c943-4391-9f6b-fa29fe2bf366')); verdade(nomeGenerico('fatura internet')); verdade(nomeGenerico('relatorio (2)'));
+  verdade(nomeGenerico('JOAO DA SILVA', ' joao da silva – cpf')); verdade(!nomeGenerico('JOAO DA SILVA', ''));
+});
+teste('nome sugerido: fatura com empresa, tipo e vencimento', () => {
+  const conta = dadosDaConta(LUZ, null);
+  igual(nomeSugerido({ nome: 'Fatura (1).pdf', conta }, 'fatura'), 'Fatura Luz - Ampla Energia - venc. 2026-09-04');
+  igual(nomeSugerido({ nome: 'x.pdf', conta: { emissor: 'Padaria Estrela', tipo: '', vencimento: null } }, 'boleto'), 'Boleto - Padaria Estrela');
+});
+teste('nome sugerido: não mexe em nome que já cita a empresa, nem fora dos grupos de conta', () => {
+  const conta = dadosDaConta(LUZ, null);
+  igual(nomeSugerido({ nome: 'conta ampla agosto.pdf', conta }, 'fatura'), '');
+  igual(nomeSugerido({ nome: 'CEEE Equatorial - 06102026.pdf', conta }, 'fatura'), '');
+  igual(nomeSugerido({ nome: 'Fatura (1).pdf', conta }, 'documentos'), '');
+  igual(nomeSugerido({ nome: 'Fatura (1).pdf' }, 'fatura'), '');
+});
+teste('emissor: casos vistos em contas de verdade', () => {
+  igual(emissorDe('RESIDENCIAL X\nLUMAR ADMINISTRAÇÃO DE CONDOMÍNIOS LTDA - 23.761.675/0001-59 / CNPJ:'), 'Lumar');
+  igual(emissorDe('AGUAS DO RIO 4 SPE S.A\nCNPJ/MF: 42.644.220/0001-06'), 'Aguas do Rio');
+  igual(emissorDe('Beneficiário Agência/Código Beneficiário Motivos de não entrega\nRESIDENCIAL ROSA SPE LTDA - 51.420.318/0001-\nPagador FULANO'), 'Residencial Rosa');
+  // o cliente também é empresa e aparece antes: quem emitiu está só na linha do beneficiário
+  igual(emissorDe('CLASSIFICAÇÃO: RESIDENCIAL\nACME SOLUCOES EM TECNOLOGIA LTDA\nCNPJ: **.***.980/000*-**\nBENEFICIÁRIO COMPANHIA ESTADUAL DE DISTRIBUIÇÃO ELÉTRICA UNIDADE CONSUMIDORA 6.668.010-68\nAGÊNCIA/CÓDIGO BENEFICIÁRIO\nNOME DO PAGADOR/CPF/CNPJ/ENDEREÇO ACME SOLUCOES EM TECNOLOGIA LTDA 43.564.980/0001-68'), 'CEEE');
+  igual(emissorDe('Beneficiário COMPANHIA MUNICIPAL DE LIMPEZA URBANA Local de pagamento'), 'Companhia Municipal de Limpeza Urbana');
+});
+teste('tipo de conta: boleto de condomínio que cita energia elétrica e internet banking não vira luz nem internet', () => {
+  igual(tipoDeConta('taxa condominial energia eletrica area comum internet banking'), 'Boleto Condomínio');
+  igual(tipoDeConta('pague pelo internet banking'), '');
+  igual(tipoDeConta('classe: residencial segmento: gas nat. residencial'), 'Fatura Gás');
+});
+teste('nome sugerido: arquivo salvo com o nome de quem paga', () => {
+  const conta = dadosDaConta('ESCOLA NOVA LTDA\nPagador JOAO DA SILVA – CPF 111', Date.UTC(2026, 6, 20));
+  igual(nomeSugerido({ nome: 'JOAO DA SILVA.pdf', conta }, 'boleto'), 'Boleto - Escola Nova - venc. 2026-07-20');
+});
+teste('nome sugerido: sem empresa, só troca nome genérico e só com vencimento', () => {
+  const semEmpresa = { emissor: '', tipo: 'Fatura Luz', vencimento: Date.UTC(2026, 8, 4) };
+  igual(nomeSugerido({ nome: 'Fatura.pdf', conta: semEmpresa }, 'fatura'), 'Fatura Luz - venc. 2026-09-04');
+  igual(nomeSugerido({ nome: 'luz da casa nova.pdf', conta: semEmpresa }, 'fatura'), '');
+  igual(nomeSugerido({ nome: 'Fatura.pdf', conta: { emissor: '', tipo: 'Fatura Luz', vencimento: null } }, 'fatura'), '');
+});
+teste('nome sugerido: print e WhatsApp', () => {
+  igual(nomeSugerido({ nome: 'Captura de Tela 2026-11-28 às 14.32.10.png' }, 'print'), 'Print 2026-11-28 14h32');
+  igual(nomeSugerido({ nome: 'Screenshot 2026-11-28 at 2.05.10 PM.png' }, 'print'), 'Print 2026-11-28 14h05');
+  igual(nomeSugerido({ nome: 'WhatsApp Image 2026-11-20 at 10.15.22.jpeg' }, 'whatsapp'), 'WhatsApp Foto 2026-11-20 10h15');
+  igual(nomeSugerido({ nome: 'Contrato aluguel.pdf' }, 'contrato'), '');
+});
 relatorio();

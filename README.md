@@ -33,6 +33,28 @@ Além disso, numa área separada e **desmarcada**, ele sugere para a Lixeira:
 
 Na proposta você pode trocar um arquivo de grupo (arrastando ou pelo menu), renomear a pasta de um grupo, desmarcar arquivos, ignorar um grupo inteiro e escolher onde as pastas são criadas. O padrão é criar dentro da pasta onde os arquivos já estão.
 
+## Nomes mais claros
+
+Arquivo com nome que não diz nada ganha um nome que diz. A proposta mostra o nome novo com o de antes embaixo; dá para editar, manter o antigo em um arquivo ou desligar tudo de uma vez.
+
+| Antes | Depois |
+|---|---|
+| `Fatura (1).pdf` | `Fatura Luz - Ampla Energia - venc. 2026-09-10.pdf` |
+| `relatorio.pdf` | `Boleto - Residencial Aurora - venc. 2026-07-20.pdf` |
+| `Captura de Tela 2026-11-28 às 14.32.10.png` | `Print 2026-11-28 14h32.png` |
+| `WhatsApp Image 2026-11-20 at 10.15.22.jpeg` | `WhatsApp Foto 2026-11-20 10h15.jpeg` |
+
+- Em faturas e boletos, o tipo de conta, a empresa e o vencimento saem do texto do PDF. Sem empresa nem vencimento legíveis, o nome fica como está.
+- Só muda nome genérico (`Fatura`, `boleto_38291`, `download`, um código, o nome de quem paga). Nome que você mesmo escreveu, como `Contrato aluguel.pdf`, não é tocado.
+- Quem já está na pasta certa e tem nome genérico só troca de nome, sem sair do lugar.
+- O Desfazer devolve o nome antigo.
+
+### PDF com senha
+
+Muita fatura chega protegida, e sem a senha não dá para ler nada. A janela avisa quantos PDFs estão assim e tem um campo para a senha (costuma ser o começo do CPF). Ela é tentada em todos os protegidos, fica só na memória enquanto a janela está aberta e não é gravada em lugar nenhum.
+
+Marcando **Salvar sem senha**, cada PDF aberto vira uma cópia sem proteção, com as mesmas páginas, e o original protegido vai para a Lixeira. O Desfazer traz o original de volta.
+
 ## O que ele não faz
 
 - Não move nada sem você confirmar a proposta.
@@ -40,7 +62,8 @@ Na proposta você pode trocar um arquivo de grupo (arrastando ou pelo menu), ren
 - Não apaga: o que você marcar para descartar vai para a Lixeira do Mac.
 - Não move pastas nem apps selecionados, e não mexe no que está dentro deles. A exceção é selecionar **uma única pasta**: aí ele organiza os arquivos soltos de dentro dela (as subpastas ficam como estão).
 - Não acessa a internet. A leitura dos PDFs acontece no seu Mac.
-- Não lê PDF escaneado (sem texto); esses são agrupados pelo tipo.
+- Não lê PDF escaneado (sem texto); esses são agrupados pelo tipo e mantêm o nome.
+- Não adivinha senha de PDF: sem a senha certa, o arquivo é só agrupado.
 
 ## Desfazer
 

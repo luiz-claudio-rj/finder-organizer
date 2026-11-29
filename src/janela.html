@@ -97,6 +97,27 @@
   .arquivos .tam { color: var(--tinta2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .arquivos .tag { color: var(--alerta); background: var(--alerta-suave); border-radius: 999px; padding: 0 8px; font-size: 11.5px; white-space: nowrap; }
   .arquivos select { width: 28px; border: 0; border-radius: 8px; background: var(--cartao); height: 24px; padding: 0 3px; }
+  .arquivos li.renomeia { flex-wrap: wrap; row-gap: 1px; }
+  .arquivos .nome.troca { flex: 1 1 calc(100% - 40px); cursor: default; overflow: visible; white-space: normal; }
+  .troca .novo { line-height: 1.35; overflow-wrap: anywhere; }
+  .troca .campo { background: var(--cartao); border-radius: 8px; padding: 2px 6px; margin-left: -6px; font-weight: 600; -webkit-user-select: text; user-select: text; cursor: text;
+                  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .troca .campo:focus { outline: 2px solid var(--h); outline-offset: 0; }
+  .troca .ext { color: var(--tinta2); padding-left: 2px; }
+  .arquivos .antes { flex: 1 1 0; min-width: 0; margin-left: 24px; display: flex; gap: 4px; align-items: baseline; color: var(--tinta2); font-size: 12px; }
+  .arquivos .antes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; cursor: grab; }
+  .arquivos .antes button, .arquivos .volta { font-size: 12px; padding: 0 5px; flex: none; font-weight: 500; }
+  .faixa { background: var(--cartao); border-radius: 20px; box-shadow: var(--sombra); padding: 2px 16px; margin-bottom: 14px; }
+  .faixa .lin { display: flex; align-items: center; gap: 10px; padding: 11px 0; flex-wrap: wrap; }
+  .faixa .lin + .lin { border-top: 1px solid var(--linha); }
+  .faixa label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
+  .faixa .txt b { display: block; font-weight: 600; }
+  .faixa .txt span { color: var(--tinta2); }
+  .faixa .txt { flex: 1; min-width: 220px; }
+  .faixa form { display: flex; gap: 8px; align-items: center; }
+  .faixa input[type=password] { width: 150px; border: 1px solid var(--linha); background: var(--fundo); border-radius: 999px; padding: 7px 14px; min-height: 36px; -webkit-user-select: text; user-select: text; }
+  .faixa input[type=password]:focus { outline: 2px solid var(--tinta); outline-offset: 1px; }
+  .faixa .retorno { flex-basis: 100%; color: var(--alerta); }
   input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--tinta); flex: none; }
   .fantasma { position: fixed; z-index: 9; pointer-events: none; background: var(--botao); color: var(--botao-tinta); padding: 6px 14px; border-radius: 999px; font-weight: 600; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: var(--sombra-alta); transform: rotate(-3deg); }
   body.arrastando, body.arrastando * { cursor: grabbing !important; }
@@ -274,6 +295,13 @@
 <section class="tela" id="t-proposta" hidden>
   <header class="topo"><h1>Veja como vai ficar</h1><span id="resumo"></span></header>
   <div class="rolagem">
+    <div class="faixa" id="ajustes" hidden>
+      <div class="lin" id="aj-nomes" hidden><label><input type="checkbox" id="cx-nomes"><div class="txt"><b id="aj-nomes-titulo"></b><span>O nome de antes aparece embaixo de cada um, em Ver arquivos, e dá para editar.</span></div></label></div>
+      <div class="lin" id="aj-senha" hidden><div class="txt"><b id="aj-senha-titulo"></b><span>Com a senha eu leio a empresa e o vencimento e sugiro o nome. Ela não é guardada.</span></div>
+        <form id="f-senha"><input type="password" id="senha" placeholder="Senha do PDF" aria-label="Senha dos PDFs protegidos" autocomplete="off"><button id="b-senha">Abrir</button></form>
+        <div class="retorno" id="aj-senha-retorno" hidden></div></div>
+      <div class="lin" id="aj-abertos" hidden><label><input type="checkbox" id="cx-abertos"><div class="txt"><b id="aj-abertos-titulo"></b><span>O original com senha vai para a Lixeira, e o Desfazer traz de volta.</span></div></label></div>
+    </div>
     <div class="grade" id="grade"></div>
     <div class="secao atencao" id="sec-atencao" hidden>
       <div class="cab"><div class="palco"><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#i-lixeira"/></svg></div>
@@ -370,9 +398,18 @@ function mostrarAndamento(titulo, feito, total, detalhe) {
 
 // ───────── proposta ─────────
 function mostrarProposta(p) {
+  const antes = fase === 'proposta' ? S : null;
   S = { itens: p.itens, grupos: p.grupos.map(g => Object.assign({ aberto: false }, g, { itens: g.itens.slice() })),
         atencao: p.atencao.map(a => Object.assign({ marcado: false }, a)), ignorados: p.ignorados, fora: {},
-        base: p.base || null, ondePadrao: p.onde, auto: p.auto };
+        base: p.base || null, ondePadrao: p.onde, auto: p.auto,
+        renomear: true, semSenha: !!p.autoSemSenha, trancados: p.trancados || 0, protegidos: p.protegidos || 0, retornoSenha: '' };
+  if (p.senha && antes) {                      // proposta refeita depois de uma senha: os ajustes da pessoa continuam
+    S.renomear = antes.renomear; S.semSenha = antes.semSenha; S.base = antes.base; S.entrou = true;
+    const abertos = {}; antes.grupos.forEach(g => { if (g.aberto) abertos[g.id] = true; });
+    S.grupos.forEach(g => { if (abertos[g.id]) g.aberto = true; });
+    S.retornoSenha = !p.senha.abriu ? 'Essa senha não abriu nenhum dos arquivos.'
+      : (S.trancados ? 'Abriu ' + p.senha.abriu + '. ' + plural(S.trancados, 'continua trancado: deve', 'continuam trancados: devem') + ' ter outra senha.' : '');
+  }
   tela('proposta');
   desenhar();
   if (S.auto) setTimeout(() => $('b-organizar').click(), 50);
@@ -381,12 +418,24 @@ const item = i => S.itens[i];
 // A pessoa pode deixar uma pasta inteira de fora: os arquivos dela ficam onde estão.
 const pastaIgnorada = destino => S.grupos.some(g => g.ignorado && g.destino === destino);
 const destinoDoItem = (g, i) => g.destino + (g.subpasta === 'mes' ? '/' + item(i).mes : '');
+// Nome novo que vale para o arquivo agora ('' = fica com o nome que tem). Na página o nome é editado sem a extensão.
+const extDe = nome => { const p = nome.lastIndexOf('.'); return p > 0 ? nome.slice(p) : ''; };
+const semExt = nome => nome.slice(0, nome.length - extDe(nome).length);
+function nomeNovo(i) {
+  const it = item(i);
+  if (!S.renomear || !it.novoNome || it.manter) return '';
+  const base = (it.editado !== undefined ? it.editado : semExt(it.novoNome)).trim();
+  return base && base !== semExt(it.nome) ? base + extDe(it.nome) : '';
+}
+// Arquivo que já está na pasta certa e entrou só para ganhar nome: sem nome novo, não há o que fazer com ele.
+const semEfeito = (g, i) => item(i).noLugar && !nomeNovo(i) && !(S.semSenha && item(i).protegido) && !S.base && destinoDoItem(g, i) === item(i).destinoPadrao;
 function contagem() {
   let n = 0, bytes = 0;
   const soma = i => { n++; bytes += item(i).tamanho || 0; };
-  S.grupos.forEach(g => { if (!g.ignorado) g.itens.forEach(i => { if (!S.fora[i]) soma(i); }); });
+  let nomes = 0, abertos = 0;
+  S.grupos.forEach(g => { if (!g.ignorado) g.itens.forEach(i => { if (S.fora[i] || semEfeito(g, i)) return; soma(i); if (nomeNovo(i)) nomes++; if (item(i).protegido) abertos++; }); });
   S.atencao.forEach(a => { if (a.marcado || (a.grupo && !pastaIgnorada(a.grupo.destino))) soma(a.i); });
-  return { n, bytes };
+  return { n, bytes, nomes, abertos };
 }
 function desenhar() {
   const c = contagem(), gruposCheios = S.grupos.filter(g => !g.ignorado && g.itens.some(i => !S.fora[i])).length;
@@ -396,6 +445,17 @@ function desenhar() {
   $('onde').textContent = onde.length > 44 ? '…' + onde.slice(-42) : onde;   // caminho longo: mostra o fim, que é o que identifica a pasta
   $('onde').title = onde;
   $('b-base-volta').hidden = !S.base;
+
+  // ajustes: nomes novos, senha e retirada de senha
+  const comNome = S.itens.filter(it => it.novoNome).length;
+  $('aj-nomes').hidden = !comNome; $('aj-senha').hidden = !S.trancados; $('aj-abertos').hidden = !S.protegidos;
+  $('ajustes').hidden = !comNome && !S.trancados && !S.protegidos;
+  $('cx-nomes').checked = S.renomear;
+  $('aj-nomes-titulo').textContent = S.renomear ? 'Dar um nome mais claro a ' + plural(c.nomes, 'arquivo', 'arquivos') : 'Manter os nomes como estão';
+  $('aj-senha-titulo').textContent = plural(S.trancados, 'PDF tem senha', 'PDFs têm senha') + ' e não ' + (S.trancados === 1 ? 'deu' : 'deram') + ' para ler';
+  $('aj-senha-retorno').hidden = !S.retornoSenha; $('aj-senha-retorno').textContent = S.retornoSenha;
+  $('cx-abertos').checked = S.semSenha;
+  $('aj-abertos-titulo').textContent = 'Salvar sem senha ' + plural(S.protegidos, 'PDF que abriu', 'PDFs que abriram');
 
   const grade = $('grade'); grade.textContent = '';
   S.grupos.forEach((g, gi) => grade.appendChild(cartao(g, gi)));
@@ -432,7 +492,9 @@ function cartao(g, gi) {
   pasta.spellcheck = false; pasta.title = 'Clique para mudar o nome da pasta';
   pasta.onchange = () => { g.destino = pasta.value.trim() || g.nome; desenhar(); };
   pasta.onkeydown = e => { if (e.key === 'Enter') pasta.blur(); };
-  info.appendChild(pasta); info.appendChild(el('div', 'motivo', g.motivo + (g.subpasta === 'mes' ? ' · uma pasta por mês' : '')));
+  info.appendChild(pasta); const ganham = g.ignorado ? 0 : g.itens.filter(i => !S.fora[i] && nomeNovo(i)).length;
+  info.appendChild(el('div', 'motivo', g.motivo + (g.subpasta === 'mes' ? ' · uma pasta por mês' : '')
+    + (ganham ? ' · ' + plural(ganham, 'ganha nome novo', 'ganham nome novo') : '')));
   cab.appendChild(info); c.appendChild(cab);
   const pe = el('div', 'pe');
   pe.appendChild(el('span', 'conta', g.ignorado ? plural(g.itens.length, 'arquivo fica', 'arquivos ficam') + ' onde está' + (g.itens.length === 1 ? '' : 'o')
@@ -456,10 +518,44 @@ function linha(i, gi) {
   const it = item(i), li = el('li', S.fora[i] ? 'fora' : '');
   const cx = el('input'); cx.type = 'checkbox'; cx.checked = !S.fora[i]; cx.setAttribute('aria-label', 'Mover ' + it.nome);
   cx.onchange = () => { if (cx.checked) delete S.fora[i]; else S.fora[i] = true; desenhar(); };
-  const nome = el('span', 'nome', it.nome); nome.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
-  if (it.mostraPasta) nome.appendChild(el('small', 'fraco', '  ' + it.pasta));
-  nome.onpointerdown = e => iniciarArrasto(e, i, gi);
+  let nome;
+  if (S.renomear && it.novoNome && !it.manter) {
+    // nome novo em cima, editável; o de antes embaixo, que também serve de alça para arrastar
+    nome = el('span', 'nome troca');
+    // o nome novo quebra em duas linhas quando é comprido: precisa aparecer inteiro
+    const cima = el('div', 'novo'), baixo = el('div', 'antes');
+    const campo = el('span', 'campo', it.editado !== undefined ? it.editado : semExt(it.novoNome));
+    campo.contentEditable = 'plaintext-only'; campo.spellcheck = false; campo.setAttribute('role', 'textbox');
+    campo.setAttribute('aria-label', 'Nome novo de ' + it.nome); campo.title = 'Clique para mudar o nome';
+    campo.onblur = () => {
+      const v = campo.textContent.replace(/[\/:\n\r]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (v === (it.editado !== undefined ? it.editado : semExt(it.novoNome))) { campo.textContent = v; return; }
+      if (v) it.editado = v; else { it.manter = true; delete it.editado; }
+      desenhar();
+    };
+    campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); campo.blur(); } };
+    cima.appendChild(campo); cima.appendChild(el('span', 'ext', extDe(it.nome)));
+    const era = el('span', '', 'antes: ' + it.nome + (it.mostraPasta ? '  ' + it.pasta : '')); era.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
+    era.onpointerdown = e => iniciarArrasto(e, i, gi);
+    const manter = el('button', 'liso', 'manter'); manter.title = 'Não trocar o nome deste arquivo';
+    manter.onclick = () => { it.manter = true; desenhar(); };
+    baixo.appendChild(era); baixo.appendChild(manter);
+    nome.appendChild(cima); li.classList.add('renomeia'); li.baixo = baixo;
+  } else {
+    nome = el('span', 'nome', it.nome); nome.title = it.nome + (it.pasta ? '\n' + it.pasta : '');
+    if (it.mostraPasta) nome.appendChild(el('small', 'fraco', '  ' + it.pasta));
+    nome.onpointerdown = e => iniciarArrasto(e, i, gi);
+  }
   li.appendChild(cx); li.appendChild(nome);
+  if (S.renomear && it.novoNome && it.manter) {
+    const volta = el('button', 'liso volta', 'usar nome sugerido'); volta.title = semExt(it.novoNome);
+    volta.onclick = () => { it.manter = false; desenhar(); };
+    li.classList.add('renomeia'); nome.style.flexBasis = 'calc(100% - 40px)';
+    li.baixo = el('div', 'antes'); li.baixo.appendChild(volta);
+  }
+  if (li.baixo) li.appendChild(li.baixo);          // segunda linha: o nome de antes; depois dele, o mês e o tamanho
+  if (it.trancado) { const t = el('span', 'tag', 'tem senha'); t.title = 'PDF protegido: sem a senha não dá para ler o que é.'; li.appendChild(t); }
+  if (it.noLugar) { const t = el('span', 'tag', 'só o nome'); t.title = 'Já está na pasta certa: só o nome muda.'; li.appendChild(t); }
   if (S.grupos[gi].subpasta === 'mes') li.appendChild(el('span', 'tam', it.mes));
   if (it.renomeia && destinoDoItem(S.grupos[gi], i) === it.destinoPadrao && !S.base) {
     const tag = el('span', 'tag', 'nome 2'); tag.title = 'Já existe um arquivo com esse nome na pasta de destino. Este entra com um número no fim do nome.';
@@ -519,11 +615,26 @@ document.addEventListener('pointercancel', soltarArrasto);
 function plano() {
   const porDestino = {}, ordem = [];
   const poe = (destino, caminho) => { if (!porDestino[destino]) { porDestino[destino] = []; ordem.push(destino); } porDestino[destino].push(caminho); };
-  S.grupos.forEach(g => { if (!g.ignorado) g.itens.forEach(i => { if (!S.fora[i]) poe(destinoDoItem(g, i), item(i).caminho); }); });
+  S.grupos.forEach(g => { if (!g.ignorado) g.itens.forEach(i => { if (!S.fora[i] && !semEfeito(g, i)) poe(destinoDoItem(g, i), item(i).caminho); }); });
   const lixeira = [];
   S.atencao.forEach(a => { if (a.marcado) lixeira.push(item(a.i).caminho); else if (a.grupo && !pastaIgnorada(a.grupo.destino)) poe(destinoDoItem(a.grupo, a.i), item(a.i).caminho); });
-  return { base: S.base ? S.base.caminho : null, grupos: ordem.map(d => ({ destino: d, caminhos: porDestino[d] })), lixeira };
+  const nomes = {}, semSenha = [];
+  S.grupos.forEach(g => { if (!g.ignorado) g.itens.forEach(i => {
+    if (S.fora[i]) return;
+    if (nomeNovo(i)) nomes[item(i).caminho] = nomeNovo(i);
+    if (S.semSenha && item(i).protegido) semSenha.push(item(i).caminho);
+  }); });
+  return { base: S.base ? S.base.caminho : null, grupos: ordem.map(d => ({ destino: d, caminhos: porDestino[d] })), lixeira, nomes, semSenha };
 }
+$('cx-nomes').onchange = () => { S.renomear = $('cx-nomes').checked; desenhar(); };
+$('cx-abertos').onchange = () => { S.semSenha = $('cx-abertos').checked; desenhar(); };
+$('f-senha').onsubmit = e => {
+  e.preventDefault();
+  const v = $('senha').value;
+  if (!v) return;
+  $('senha').value = '';                         // a senha não fica na página
+  mandar({ t: 'senha', senha: v });
+};
 $('b-organizar').onclick = () => {
   if ($('b-organizar').disabled) return;
   const p = plano();
@@ -561,11 +672,16 @@ $('b-base-volta').onclick = () => { S.base = null; desenhar(); };
 function mostrarResultado(r) {
   ultimo = r; tela('resultado');
   const partes = [];
+  const soNome = !r.movidos && (r.comNomeNovo || r.semSenha);
   if (r.movidos) partes.push(plural(r.movidos, 'arquivo organizado', 'arquivos organizados'));
+  else if (r.comNomeNovo) partes.push(plural(r.comNomeNovo, 'arquivo ganhou', 'arquivos ganharam') + ' nome novo');
+  else if (r.semSenha) partes.push(plural(r.semSenha, 'PDF ficou', 'PDFs ficaram') + ' sem senha');
   else if (r.lixeira) partes.push(plural(r.lixeira, 'arquivo foi', 'arquivos foram') + ' para a Lixeira');
   $('res-titulo').textContent = partes.length ? partes.join(', ') : 'Nada foi movido';
   const lixo = r.lixeira ? (r.movidos ? plural(r.lixeira, 'arquivo foi', 'arquivos foram') + ' para a Lixeira, liberando ' : 'Isso libera ') + tamanho(r.bytesLixeira) + '. ' : '';
-  $('res-detalhe').textContent = r.movidos || r.lixeira ? lixo + 'Se mudar de ideia, é só desfazer.' : 'Os arquivos já estavam nas pastas certas, ou nenhum estava marcado.';
+  const extras = (r.movidos && r.comNomeNovo ? plural(r.comNomeNovo, 'ganhou', 'ganharam') + ' nome novo. ' : '')
+    + (r.semSenha && (r.movidos || r.comNomeNovo) ? plural(r.semSenha, 'PDF ficou', 'PDFs ficaram') + ' sem senha. ' : '');
+  $('res-detalhe').textContent = r.movidos || r.lixeira || soNome ? extras.replace(/^./, x => x.toUpperCase()) + lixo + 'Se mudar de ideia, é só desfazer.' : 'Os arquivos já estavam nas pastas certas, ou nenhum estava marcado.';
   const l = $('lista-pastas'); l.textContent = '';
   const tile = (icone, nome, n, caminho, k) => {
     const li = el('li'), txt = el('div', 'txt'); li.style.setProperty('--n', k); li.appendChild(svg(icone));
@@ -582,7 +698,7 @@ function mostrarResultado(r) {
     .concat((r.renomeados || []).map(n => n + ' — já existia um arquivo com esse nome na pasta, entrou com número'));
   if (r.semHistorico) linhasAviso.push('Não consegui gravar o histórico. Se for desfazer, faça agora, antes de fechar esta janela.');
   aviso(linhasAviso.length ? 'Vale conferir:' : '', linhasAviso);
-  $('b-desfazer').hidden = !(r.movidos || r.lixeira); $('b-desfazer').disabled = false; $('b-desfazer').textContent = 'Desfazer';
+  $('b-desfazer').hidden = !(r.movidos || r.lixeira || soNome); $('b-desfazer').disabled = false; $('b-desfazer').textContent = 'Desfazer';
   $('res-dica').hidden = $('b-desfazer').hidden;
 }
 function aviso(titulo, linhas) {
@@ -641,9 +757,12 @@ function exemplo() {
     ['Captura de Tela 2026-11-25 às 10.31.02.png', 1.1e6], ['Captura de Tela 2026-11-26 às 16.12.44.png', 900e3], ['viagem-serra.mov', 412e6],
     ['Contrato de locação assinado.pdf', 2.2e6], ['Currículo 2026 versão final revisada de verdade agora vai.docx', 88e3], ['orçamento reforma.xlsx', 51e3],
     ['Figma-125.1.5-arm64.dmg', 148e6], ['Contrato de locação assinado (1).pdf', 2.2e6], ['Pasta de trabalho', 0], ['filme.mkv.crdownload', 700e6], ['backup.sql', 9.3e6]];
-  const itens = nomes.map((n, i) => ({ i, mes: i === 0 ? '2026-11' : (i === 1 ? '2026-11' : '2026-12'), nome: n[0], caminho: '/Users/voce/Downloads/' + n[0], tamanho: n[1], pasta: '~/Downloads', renomeia: i === 12, destinoPadrao: 'Documentos' }));
+  const itens = nomes.map((n, i) => ({ i, mes: i === 0 ? '2026-11' : (i === 1 ? '2026-11' : '2026-12'), nome: n[0], caminho: '/Users/voce/Downloads/' + n[0], tamanho: n[1], pasta: '~/Downloads', renomeia: i === 12, destinoPadrao: 'Documentos',
+    novoNome: { 1: 'Fatura Luz - Ampla Energia - venc. 2026-12-04.pdf', 2: 'Fatura Internet - Fibra - venc. 2026-12-11.pdf', 6: 'WhatsApp Foto 2026-11-20 18h02.jpeg', 7: 'WhatsApp Foto 2026-11-21 09h15.jpeg',
+                9: 'Print 2026-11-25 10h31.png', 10: 'Print 2026-11-26 16h12.png' }[i] || '', trancado: i === 0 && !exemplo.abriu, protegido: i === 0 && !!exemplo.abriu }));
+  if (exemplo.abriu) itens[0].novoNome = 'Boleto Condomínio - Edifício Aurora - venc. 2026-11-10.pdf';
   const g = (id, nome, destino, icone, motivo, its) => ({ id, nome, destino, icone, motivo, itens: its });
-  return { t: 'proposta', itens, onde: '~/Downloads', base: null,
+  return { t: 'proposta', itens, onde: '~/Downloads', base: null, trancados: exemplo.abriu ? 0 : 1, protegidos: exemplo.abriu ? 1 : 0,
     grupos: [Object.assign(g('boleto', 'Boletos', 'Financeiro/Boletos', 'boleto', 'Contém linha digitável de boleto', [0, 1, 2]), { subpasta: 'mes' }),
       g('comprovante', 'Comprovantes', 'Financeiro/Comprovantes', 'comprovante', 'O nome contém "comprovante"', [3, 4]),
       g('nota', 'Notas fiscais', 'Notas fiscais', 'nota', 'Contém chave de acesso de nota fiscal', [5]),
@@ -663,7 +782,8 @@ function simular(msg) {
     const n = msg.plano.grupos.reduce((s, g) => s + g.caminhos.length, 0);
     receber({ t: 'resultado', id: 'x', movidos: n, lixeira: msg.plano.lixeira.length, bytesLixeira: 148e6,
       pastas: msg.plano.grupos.map(g => ({ destino: '~/Downloads/' + g.destino, n: g.caminhos.length, caminho: '/x' })), falhas: [], naoMovidos: [] });
-  } else if (msg.t === 'desfazer') receber({ t: 'desfeito', voltaram: 18, naoEncontrados: ['backup.sql'], renomeados: ['foto 2.png'] });
+  } else if (msg.t === 'senha') { exemplo.abriu = msg.senha === '1234'; receber(Object.assign(exemplo(), { senha: { abriu: exemplo.abriu ? 1 : 0 } })); }
+  else if (msg.t === 'desfazer') receber({ t: 'desfeito', voltaram: 18, naoEncontrados: ['backup.sql'], renomeados: ['foto 2.png'] });
   else if (msg.t === 'escolherBase') receber({ t: 'base', caminho: '/Users/voce/Documents/Organizado', mostra: '~/Documents/Organizado' });
   else if (msg.t === 'downloads' || msg.t === 'escolher') receber(exemplo());
   else if (msg.t === 'inicio' || msg.t === 'cancelar' || msg.t === 'fechar') receber({ t: 'vazio', historico });
