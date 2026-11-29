@@ -1,6 +1,6 @@
 cask "finder-organizer" do
-  version "1.1.1"
-  sha256 "f89b89f97adef8ef138757d949e1ac93221373d431af39e0b19cd084b24dd3ce"
+  version "1.2.0"
+  sha256 "62f8811f1b468572977e0e7c65f39a5486c09017969b5ab13739c0b850eca055"
 
   url "https://github.com/luiz-claudio-rj/finder-organizer/archive/refs/tags/v#{version}.tar.gz"
   name "Organizador"
