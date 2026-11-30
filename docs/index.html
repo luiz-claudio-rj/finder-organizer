@@ -122,6 +122,13 @@
   details.codigo summary { cursor: pointer; font-weight: 650; }
   details.codigo pre { background: var(--codigo); color: var(--codigo-tinta); border-radius: 16px; padding: 14px 18px; overflow-x: auto; font: 14.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; max-width: 640px; }
 
+  /* guias */
+  .guias { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+  .guias a { display: grid; gap: 6px; height: 100%; background: var(--cartao); border-radius: 22px; box-shadow: var(--sombra); border-left: 6px solid var(--h); padding: 18px 20px; text-decoration: none; transition: transform .25s var(--mola); }
+  .guias a:hover { transform: translateY(-3px); }
+  .guias b { font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
+  .guias span { color: var(--tinta2); font-size: 15.5px; }
+
   /* perguntas */
   .faq { margin-top: 28px; max-width: 760px; }
   .faq details { border-bottom: 1px solid var(--linha); }
@@ -282,6 +289,7 @@
   <a class="marca" href="#topo" aria-label="Organizador para Mac"><svg data-icone="pasta" aria-hidden="true"></svg>Organizador</a>
   <a class="link some" href="#grupos">Como ele separa</a>
   <a class="link some" href="#novidades">Novidades</a>
+  <a class="link some" href="#guias">Guias</a>
   <a class="link some" href="#perguntas">Perguntas</a>
   <a class="link" href="https://github.com/luiz-claudio-rj/finder-organizer">GitHub</a>
 </header>
@@ -360,6 +368,18 @@
 <pre>git clone https://github.com/luiz-claudio-rj/finder-organizer.git
 cd finder-organizer &amp;&amp; zsh install.sh</pre></details>
     </div>
+  </section>
+
+  <section class="largo" id="guias" aria-labelledby="t-guias">
+    <h2 id="t-guias">Guias rápidos</h2>
+    <p class="sub" style="margin-top:16px">Passo a passo para as arrumações mais comuns no Mac, com e sem o Organizador.</p>
+    <ul class="guias">
+      <li><a href="organizar-pasta-downloads-no-mac/" style="--h:#3A8773"><b>Como organizar a pasta Downloads</b><span>Pastas por assunto, com prévia e desfazer.</span></a></li>
+      <li><a href="organizar-boletos-e-comprovantes-no-mac/" style="--h:#f0a400"><b>Boletos, comprovantes e notas fiscais</b><span>Uma pasta por mês de vencimento, lida do PDF.</span></a></li>
+      <li><a href="encontrar-arquivos-duplicados-no-mac/" style="--h:#f7695a"><b>Encontrar arquivos duplicados</b><span>Pelo conteúdo, não pelo nome. Também pelo Terminal.</span></a></li>
+      <li><a href="organizar-prints-no-mac/" style="--h:#9673f2"><b>Organizar os prints</b><span>Mude onde o Mac salva as capturas de tela.</span></a></li>
+      <li><a href="apagar-dmg-depois-de-instalar-no-mac/" style="--h:#cf9a63"><b>Posso apagar o .dmg?</b><span>Pode, depois de conferir duas coisas.</span></a></li>
+    </ul>
   </section>
 
   <section class="largo" id="perguntas" aria-labelledby="t-faq">

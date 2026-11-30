@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como encontrar e apagar arquivos duplicados no Mac | Organizador</title>
+<meta name="description" content="O macOS não tem busca de arquivos duplicados fora do app Fotos. Veja como achar cópias idênticas na Downloads com o Organizador (grátis) ou com um comando no Terminal.">
+<link rel="canonical" href="https://organizador.oluiz.dev/encontrar-arquivos-duplicados-no-mac/">
+<meta name="theme-color" content="#2F6F5E">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Organizador para Mac">
+<meta property="og:title" content="Como encontrar arquivos duplicados no Mac">
+<meta property="og:description" content="O macOS não tem busca de arquivos duplicados fora do app Fotos. Veja como achar cópias idênticas na Downloads com o Organizador (grátis) ou com um comando no Terminal.">
+<meta property="og:url" content="https://organizador.oluiz.dev/encontrar-arquivos-duplicados-no-mac/">
+<meta property="og:image" content="https://organizador.oluiz.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pasta, boleto, comprovante, foto e claquete desenhados com volume, ao lado do nome Organizador para Mac">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../guia.css">
+<script type="application/ld+json">
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Como encontrar arquivos duplicados no Mac",
+    "description": "O macOS não tem busca de arquivos duplicados fora do app Fotos. Veja como achar cópias idênticas na Downloads com o Organizador (grátis) ou com um comando no Terminal.",
+    "inLanguage": "pt-BR",
+    "url": "https://organizador.oluiz.dev/encontrar-arquivos-duplicados-no-mac/",
+    "image": "https://organizador.oluiz.dev/og.png",
+    "datePublished": "2026-11-30",
+    "dateModified": "2026-11-30",
+    "author": {
+      "@type": "Person",
+      "name": "Luiz Claudio",
+      "url": "https://oluiz.dev/"
+    },
+    "about": {
+      "@type": "SoftwareApplication",
+      "name": "Organizador para Mac",
+      "url": "https://organizador.oluiz.dev/",
+      "operatingSystem": "macOS"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Organizador",
+        "item": "https://organizador.oluiz.dev/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Arquivos duplicados",
+        "item": "https://organizador.oluiz.dev/encontrar-arquivos-duplicados-no-mac/"
+      }
+    ]
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "O Organizador procura duplicados no Mac inteiro?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. Ele compara só os arquivos que você selecionou. Para limpar a Downloads, selecione tudo dentro dela."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Ele apaga as cópias sozinho?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. Os duplicados aparecem desmarcados. Só vai para a Lixeira o que você marcar, e uma cópia de cada sempre fica."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Dá para recuperar uma cópia que eu joguei fora?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Dá. Ela vai para a Lixeira do Mac, e o Desfazer do Organizador também traz de volta, mesmo mais tarde, pela lista Organizações recentes do app."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Dois arquivos com o mesmo nome em pastas diferentes são duplicados?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Só se o conteúdo for idêntico. Nome igual não basta, e nome diferente não impede que sejam cópias."
+        }
+      }
+    ]
+  }
+]
+</script>
+</head>
+<body style="--c: #f7695a">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="largo barra">
+  <a class="marca" href="../"><img src="../favicon.svg" alt="" width="36" height="36">Organizador</a>
+  <a class="bt" href="#instalar">Instalar grátis</a>
+</header>
+
+<main id="conteudo">
+<div class="largo">
+  <nav class="migalhas" aria-label="Você está em">
+    <ol><li><a href="../">Organizador</a></li><li aria-current="page">Arquivos duplicados</li></ol>
+  </nav>
+  <article>
+    <h1>Como encontrar arquivos duplicados no Mac</h1>
+    <div class="resposta"><p>O macOS não tem uma busca de duplicados para arquivos comuns: o app Fotos tem, mas só para fotos. Com o Organizador, selecione os arquivos e use <kbd>Ações Rápidas</kbd> › <kbd>Organizar…</kbd>. As cópias idênticas aparecem em <kbd>Dá para jogar fora?</kbd>, desmarcadas, e uma cópia de cada sempre fica. Ele compara o conteúdo, não o nome.</p></div>
+
+    <h2>Passo a passo com o Organizador</h2>
+    <ol class="passos">
+      <li><p>Instale o Organizador com o comando do fim desta página.</p></li>
+      <li><p>No Finder, selecione os arquivos onde quer procurar cópias, por exemplo tudo da Downloads com ⌘A.</p></li>
+      <li><p>No Finder, clique com o botão direito em um dos arquivos selecionados e escolha <kbd>Ações Rápidas</kbd> e depois <kbd>Organizar…</kbd>.</p></li>
+      <li><p>Role até <kbd>Dá para jogar fora?</kbd>. Os duplicados vêm desmarcados: marque os que quer descartar.</p></li>
+      <li><p>Clique em <kbd>Organizar</kbd>. Se não gostar do resultado, <kbd>Desfazer</kbd> (ou ⌘Z) devolve tudo para onde estava. O que você marcou vai para a Lixeira, não é apagado de vez.</p></li>
+    </ol>
+
+    <h2>Por que nome parecido não quer dizer cópia</h2>
+    <p>Quando você baixa o mesmo arquivo duas vezes, o navegador põe um número no nome, como <code>Fatura (1).pdf</code>. Mas a fatura deste mês e a do mês passado podem ter exatamente o mesmo nome e ser arquivos diferentes. E uma cópia pode estar com um nome totalmente outro.</p>
+    <p>O jeito seguro é comparar o conteúdo, byte a byte. É o que o Organizador faz, e é o que o comando abaixo faz também.</p>
+
+    <h2>Pelo Terminal, sem instalar nada</h2>
+    <p>Este comando lista as cópias extras que estão soltas na Downloads. A primeira de cada grupo de arquivos iguais fica fora da lista, então tudo o que aparece já tem outra cópia:</p>
+    <div class="cmd"><code id="c1">cd ~/Downloads &amp;&amp; find . -maxdepth 1 -type f -exec shasum {} + | sort | awk 'visto[$1]++'</code><button class="copiar" type="button" data-copiar="c1">Copiar</button></div>
+    <p>Ele só lista, não apaga nada. O <code>shasum</code> calcula uma impressão digital do conteúdo de cada arquivo; arquivos com a mesma impressão são iguais. Em pastas com muitos vídeos grandes, pode levar alguns minutos.</p>
+
+    <h2>E as fotos repetidas?</h2>
+    <p>Para fotos que já estão no app Fotos, use o próprio Fotos: do macOS 13 em diante, a barra lateral tem o álbum <kbd>Duplicados</kbd>, em Utilitários, com um botão para juntar as cópias.</p>
+
+    <section class="faq" aria-labelledby="t-faq">
+      <h2 id="t-faq">Perguntas frequentes</h2>
+      <details><summary>O Organizador procura duplicados no Mac inteiro?</summary><p>Não. Ele compara só os arquivos que você selecionou. Para limpar a Downloads, selecione tudo dentro dela.</p></details>
+      <details><summary>Ele apaga as cópias sozinho?</summary><p>Não. Os duplicados aparecem desmarcados. Só vai para a Lixeira o que você marcar, e uma cópia de cada sempre fica.</p></details>
+      <details><summary>Dá para recuperar uma cópia que eu joguei fora?</summary><p>Dá. Ela vai para a Lixeira do Mac, e o Desfazer do Organizador também traz de volta, mesmo mais tarde, pela lista Organizações recentes do app.</p></details>
+      <details><summary>Dois arquivos com o mesmo nome em pastas diferentes são duplicados?</summary><p>Só se o conteúdo for idêntico. Nome igual não basta, e nome diferente não impede que sejam cópias.</p></details>
+    </section>
+  </article>
+
+  <section class="instalar" id="instalar" aria-labelledby="t-instalar">
+    <h2 id="t-instalar">Instale o Organizador em um minuto</h2>
+    <p>Grátis, de código aberto e sem enviar nada para a internet. Abra o Terminal e cole o comando abaixo. Precisa do <a href="https://brew.sh/pt-br/">Homebrew</a> e do macOS 13 ou mais novo.</p>
+    <div class="cmd"><code id="c2">brew install luiz-claudio-rj/tap/finder-organizer</code><button class="copiar" type="button" data-copiar="c2">Copiar</button></div>
+    <p>O Homebrew põe o app em Aplicativos e liga a opção Organizar… no Finder. <a href="../">Veja a demonstração e tudo o que ele separa</a>.</p>
+  </section>
+
+  <section class="outros" aria-labelledby="t-outros">
+    <h2 id="t-outros">Outros guias</h2>
+    <ul>
+      <li><a href="../organizar-pasta-downloads-no-mac/">Como organizar a pasta Downloads no Mac</a></li>
+      <li><a href="../organizar-boletos-e-comprovantes-no-mac/">Como organizar boletos, comprovantes e notas fiscais no Mac</a></li>
+      <li><a href="../organizar-prints-no-mac/">Como organizar os prints (capturas de tela) no Mac</a></li>
+      <li><a href="../apagar-dmg-depois-de-instalar-no-mac/">Posso apagar o arquivo .dmg depois de instalar no Mac?</a></li>
+    </ul>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="largo">Organizador para Mac, feito por <a href="https://oluiz.dev/">Luiz Claudio</a>. Licença MIT. Da mesma família do <a href="https://converter.oluiz.dev/">Converter para Mac</a>. Não é afiliado à Apple.</div>
+</footer>
+<script>
+document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById(b.dataset.copiar).textContent).then(() => {
+    b.textContent = 'Copiado'; setTimeout(() => (b.textContent = 'Copiar'), 1800);
+  });
+}));
+</script>
+</body>
+</html>
